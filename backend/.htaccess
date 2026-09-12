@@ -1,0 +1,4 @@
+# Protect PHP files from direct viewing except through API router or allow api scripts
+<IfModule mod_authz_core.c>
+    # Require all granted for api/ if needed or protect models/config
+</IfModule>

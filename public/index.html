@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCDCE - The Obsidian Library | Multi-Category Discovery Platform</title>
+    <meta name="description" content="A unified web platform to centralize discovery and metadata for movies, anime, manga, novels, and video games.">
+
+    <!-- Google Fonts: Manrope (Headlines) & Inter (Body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+    <!-- TailwindCSS CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "background": "#110d0d",
+                        "surface": "#110d0d",
+                        "surface-dim": "#110d0d",
+                        "surface-bright": "#34292a",
+                        "surface-container-lowest": "#000000",
+                        "surface-container-low": "#171212",
+                        "surface-container": "#1e1818",
+                        "surface-container-high": "#251e1e",
+                        "surface-container-highest": "#2d2324",
+                        "surface-variant": "#2d2324",
+                        "surface-tint": "#d0c4c1",
+                        "primary": "#d0c4c1",
+                        "primary-dim": "#c2b6b3",
+                        "primary-container": "#4d4543",
+                        "primary-fixed": "#ede0dd",
+                        "primary-fixed-dim": "#dfd2cf",
+                        "on-primary": "#473e3d",
+                        "on-primary-container": "#dacecb",
+                        "on-primary-fixed": "#463e3c",
+                        "on-primary-fixed-variant": "#635957",
+                        "secondary": "#9f9d9d",
+                        "secondary-dim": "#9f9d9d",
+                        "secondary-container": "#3b3b3b",
+                        "secondary-fixed": "#e4e2e1",
+                        "secondary-fixed-dim": "#d6d4d3",
+                        "on-secondary": "#202020",
+                        "on-secondary-container": "#c1bfbe",
+                        "on-secondary-fixed": "#3f3f3f",
+                        "on-secondary-fixed-variant": "#5c5b5b",
+                        "tertiary": "#fff8f6",
+                        "tertiary-dim": "#eddcd7",
+                        "tertiary-container": "#f9e7e2",
+                        "tertiary-fixed": "#fceae5",
+                        "tertiary-fixed-dim": "#eddcd7",
+                        "on-tertiary": "#695c59",
+                        "on-tertiary-container": "#605451",
+                        "on-tertiary-fixed": "#4f4440",
+                        "on-tertiary-fixed-variant": "#6d605c",
+                        "error": "#ec7c8a",
+                        "error-dim": "#b95463",
+                        "error-container": "#7f2737",
+                        "on-error": "#490013",
+                        "on-error-container": "#ff97a3",
+                        "outline": "#7f7272",
+                        "outline-variant": "#504545",
+                        "on-background": "#f3e2e1",
+                        "on-surface": "#f3e2e1",
+                        "on-surface-variant": "#b7a8a7",
+                        "inverse-surface": "#fff8f7",
+                        "inverse-on-surface": "#5a5453",
+                        "inverse-primary": "#665d5b"
+                    },
+                    fontFamily: {
+                        headline: ["Manrope", "sans-serif"],
+                        body: ["Inter", "sans-serif"],
+                        label: ["Inter", "sans-serif"]
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./css/style.css">
+
+    <!-- React 18 and Babel Standalone for Seamless Browser Execution -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary selection:text-on-primary">
+    <!-- Root Mounting Point -->
+    <div id="root"></div>
+
+    <!-- API Client -->
+    <script src="./js/api.js"></script>
+
+    <!-- React Context and Components (Babel Transpiled) -->
+    <script type="text/babel" src="./js/context/AuthContext.js"></script>
+    <script type="text/babel" src="./js/components/GenreSelector.js"></script>
+    <script type="text/babel" src="./js/components/Navbar.js"></script>
+    <script type="text/babel" src="./js/components/Footer.js"></script>
+    <script type="text/babel" src="./js/components/MediaCard.js"></script>
+    <script type="text/babel" src="./js/pages/HomePage.js"></script>
+    <script type="text/babel" src="./js/pages/LoginPage.js"></script>
+    <script type="text/babel" src="./js/pages/SignUpPage.js"></script>
+    <script type="text/babel" src="./js/pages/DiscoveryPage.js"></script>
+    <script type="text/babel" src="./js/pages/DetailPage.js"></script>
+    <script type="text/babel" src="./js/pages/SuggestPage.js"></script>
+    <script type="text/babel" src="./js/pages/LibraryPage.js"></script>
+    <script type="text/babel" src="./js/pages/AdminDashboardPage.js"></script>
+    
+    <!-- Root App Entry -->
+    <script type="text/babel" src="./js/App.js"></script>
+</body>
+</html>

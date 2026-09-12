@@ -1,0 +1,109 @@
+/**
+ * Obsidian Library Root React Application (MCDCE)
+ * Client-side Router and Global State Coordinator
+ */
+
+function App() {
+    const [currentRoute, setCurrentRoute] = React.useState(window.location.hash || '#/');
+    const { toast } = useAuth();
+
+    React.useEffect(() => {
+        const handleHashChange = () => {
+            setCurrentRoute(window.location.hash || '#/');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.addEventListener('hashchange', handleHashChange);
+        return () => window.removeEventListener('hashchange', handleHashChange);
+    }, []);
+
+    const navigate = (hash) => {
+        window.location.hash = hash;
+    };
+
+    // Parse current route
+    const renderPage = () => {
+        const route = currentRoute;
+
+        if (route === '#/' || route === '') {
+            return <HomePage onNavigate={navigate} />;
+        }
+
+        if (route.startsWith('#/login')) {
+            return <LoginPage onNavigate={navigate} />;
+        }
+
+        if (route.startsWith('#/signup')) {
+            return <SignUpPage onNavigate={navigate} />;
+        }
+
+        if (route.startsWith('#/discover')) {
+            const urlParams = new URLSearchParams(route.split('?')[1] || '');
+            const initialQuery = urlParams.get('q') || '';
+            const initialCategory = urlParams.get('category') || '';
+            return <DiscoveryPage onNavigate={navigate} initialQuery={initialQuery} initialCategory={initialCategory} />;
+        }
+
+        if (route.startsWith('#/detail/')) {
+            const contentId = parseInt(route.replace('#/detail/', ''), 10);
+            return <DetailPage contentId={contentId} onNavigate={navigate} />;
+        }
+
+        if (route.startsWith('#/suggest')) {
+            return <SuggestPage onNavigate={navigate} />;
+        }
+
+        if (route.startsWith('#/library')) {
+            return <LibraryPage onNavigate={navigate} />;
+        }
+
+        if (route.startsWith('#/admin')) {
+            return <AdminDashboardPage onNavigate={navigate} />;
+        }
+
+        // Fallback to Home
+        return <HomePage onNavigate={navigate} />;
+    };
+
+    return (
+        <div className="min-h-screen flex flex-col bg-[#110d0d] text-[#f3e2e1] selection:bg-[#d0c4c1] selection:text-[#473e3d]">
+            {/* Top Navigation Bar */}
+            <Navbar currentPath={currentRoute} onNavigate={navigate} />
+
+            {/* Main Dynamic View */}
+            <div className="flex-1">
+                {renderPage()}
+            </div>
+
+            {/* Editorial Footer */}
+            <Footer onNavigate={navigate} />
+
+            {/* Global Toast Notification */}
+            {toast && (
+                <div className="fixed bottom-6 right-6 z-50 animate-bounce">
+                    <div className={`px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center gap-3 text-sm font-semibold ${
+                        toast.type === 'error'
+                            ? 'bg-red-950/90 border-red-500/40 text-red-200'
+                            : toast.type === 'info'
+                            ? 'bg-blue-950/90 border-blue-500/40 text-blue-200'
+                            : 'bg-[#251e1e]/90 border-primary/40 text-primary'
+                    }`}>
+                        <span className="material-symbols-outlined text-lg">
+                            {toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'check_circle'}
+                        </span>
+                        <span>{toast.message}</span>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+// Render root application
+const rootElement = document.getElementById('root');
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+    <AuthProvider>
+        <App />
+    </AuthProvider>
+);

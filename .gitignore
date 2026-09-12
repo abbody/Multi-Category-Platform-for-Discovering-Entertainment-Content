@@ -1,0 +1,5 @@
+# Temporary & local logs
+*.log
+.DS_Store
+Thumbs.db
+backups/*.zip

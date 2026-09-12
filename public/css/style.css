@@ -1,0 +1,124 @@
+/* ==============================================================================
+   The Obsidian Library - Premium Design System (MCDCE)
+   Strictly adheres to Stitch Design Token Strategy
+   ============================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+
+:root {
+    --color-bg: #110d0d;
+    --color-surface: #110d0d;
+    --color-surface-dim: #110d0d;
+    --color-surface-bright: #34292a;
+    --color-surface-container: #1e1818;
+    --color-surface-container-low: #171212;
+    --color-surface-container-high: #251e1e;
+    --color-surface-container-highest: #2d2324;
+    --color-primary: #d0c4c1;
+    --color-primary-dim: #c2b6b3;
+    --color-primary-container: #4d4543;
+    --color-on-primary: #473e3d;
+    --color-secondary: #9f9d9d;
+    --color-secondary-container: #3b3b3b;
+    --color-outline: #7f7272;
+    --color-outline-variant: #504545;
+    --color-on-surface: #f3e2e1;
+    --color-on-surface-variant: #b7a8a7;
+    --color-error: #ec7c8a;
+    --color-error-container: #7f2737;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--color-bg);
+    color: var(--color-on-surface);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6, .brand-font {
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: -0.02em;
+}
+
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+}
+
+.material-symbols-fill {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Custom Obsidian Glassmorphism */
+.obsidian-glass {
+    background: rgba(30, 24, 24, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(80, 69, 69, 0.25);
+}
+
+.obsidian-glass-heavy {
+    background: rgba(17, 13, 13, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(80, 69, 69, 0.3);
+}
+
+.obsidian-card {
+    background-color: var(--color-surface-container);
+    border: 1px solid rgba(80, 69, 69, 0.15);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+}
+
+.obsidian-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+    border-color: rgba(208, 196, 193, 0.3);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #110d0d;
+}
+::-webkit-scrollbar-thumb {
+    background: #2d2324;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #4d4543;
+}
+
+/* Metallic Obsidian Gradient Buttons */
+.btn-obsidian-primary {
+    background: linear-gradient(135deg, #d0c4c1 0%, #a99d9a 100%);
+    color: #2a2221;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+.btn-obsidian-primary:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 6px 20px rgba(208, 196, 193, 0.25);
+}
+
+/* Shimmer animation */
+@keyframes pulseShimmer {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+}
+.shimmer {
+    animation: pulseShimmer 2.5s infinite ease-in-out;
+}
