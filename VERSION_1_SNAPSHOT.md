@@ -1,6 +1,6 @@
 # 🛡️ MCDCE - Version 1.0 Safe Baseline Snapshot
 
-This document registers **Version 1.0** as the stable baseline snapshot for **The Obsidian Library (MCDCE)**.
+This document registers **Version 1.0** as the stable baseline snapshot for **MCDCE Media Library**.
 
 ---
 
@@ -14,7 +14,7 @@ This document registers **Version 1.0** as the stable baseline snapshot for **Th
 
 ## 📦 What is Preserved in Version 1.0
 1. **Presentation Tier (`public/`)**:
-   - Clean Obsidian Dark Theme (`#110d0d`, `#1e1818`, `#2d2324`, `#d0c4c1`).
+   - Clean Dark Theme (`#110d0d`, `#1e1818`, `#2d2324`, `#d0c4c1`).
    - 9 Full Screens: Home, Login, Sign Up, Discover, Detail with Relations & Disqus, Submit Suggestion, Library, Admin Queue & Refined Queue.
    - 40+ Worldwide Multi-Genre Selector with custom subgenres tag support.
    - Direct Device Photo Upload (Browse & Drag-and-Drop with live preview).

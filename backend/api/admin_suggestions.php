@@ -56,6 +56,61 @@ switch ($action) {
         sendResponse('success', null, 'Suggestion marked as rejected.');
         break;
 
+    case 'update':
+        validateCsrf();
+        $input = getJsonInput();
+        $suggestionId = !empty($input['suggestion_id']) ? (int)$input['suggestion_id'] : 0;
+        if (!$suggestionId) {
+            sendResponse('error', null, 'Suggestion ID is required.', 400);
+        }
+
+        $existing = Suggestion::findById($suggestionId);
+        if (!$existing) {
+            sendResponse('error', null, 'Suggestion not found.', 404);
+        }
+        if ($existing['status'] !== 'Approved') {
+            sendResponse('error', null, 'An item can only be edited after it has been added to the system (Approved).', 400);
+        }
+
+        try {
+            $ok = Suggestion::update($suggestionId, $input);
+            if (!$ok) {
+                sendResponse('error', null, 'Update failed.', 500);
+            }
+            sendResponse('success', null, 'Suggestion updated successfully.');
+        } catch (Exception $e) {
+            sendResponse('error', null, 'Update failed: ' . $e->getMessage(), 500);
+        }
+        break;
+
+    case 'delete':
+        validateCsrf();
+        $input = getJsonInput();
+        $suggestionId = !empty($input['suggestion_id']) ? (int)$input['suggestion_id'] : 0;
+        if (!$suggestionId) {
+            sendResponse('error', null, 'Suggestion ID is required.', 400);
+        }
+
+        $existing = Suggestion::findById($suggestionId);
+        if (!$existing) {
+            sendResponse('error', null, 'Suggestion not found.', 404);
+        }
+        if ($existing['status'] !== 'Approved') {
+            sendResponse('error', null, 'An item can only be deleted after it has been added to the system (Approved).', 400);
+        }
+
+        try {
+            $ok = Suggestion::delete($suggestionId);
+            if (!$ok) {
+                sendResponse('error', null, 'Delete failed.', 500);
+            }
+            sendResponse('success', null, 'Suggestion deleted successfully.');
+        } catch (Exception $e) {
+            sendResponse('error', null, 'Delete failed: ' . $e->getMessage(), 500);
+        }
+        break;
+
     default:
         sendResponse('error', null, 'Invalid admin action.', 400);
 }
+

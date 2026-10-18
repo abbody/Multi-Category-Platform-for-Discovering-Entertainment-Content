@@ -1,28 +1,21 @@
 /**
- * Obsidian Library Navigation Bar
- * Matching Stitch Screen TopAppBar specifications
+ * MCDCE Navigation Bar
+ * Matching TopAppBar specifications
  */
 
 function Navbar({ currentPath, onNavigate }) {
     const { user, logout, libraryCount } = useAuth();
-    const [searchQuery, setSearchQuery] = React.useState('');
     const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
-
-    const handleSearch = (e) => {
-        if (e.key === 'Enter' && searchQuery.trim()) {
-            onNavigate(`#/discover?q=${encodeURIComponent(searchQuery.trim())}`);
-        }
-    };
 
     const isActive = (path) => currentPath.startsWith(path);
 
     return (
-        <header className="fixed top-0 w-full z-50 bg-[#110d0d] dark:bg-[#110d0d]/90 backdrop-blur-xl border-b border-[#504545]/20 flex items-center justify-between px-6 h-16 transition-all duration-300">
+        <header className="fixed top-0 w-full z-50 bg-surface/95 dark:bg-surface/90 backdrop-blur-xl border-b border-outline-variant/20 flex items-center justify-between px-6 h-16 transition-all duration-300">
             {/* Left: Brand & Links */}
             <div className="flex items-center gap-8">
                 <button 
                     onClick={() => onNavigate('#/')} 
-                    className="flex items-center gap-2 text-2xl font-bold tracking-tighter text-[#d0c4c1] font-['Manrope'] hover:opacity-80 transition-opacity"
+                    className="flex items-center gap-2 text-2xl font-bold tracking-tighter text-primary font-['Manrope'] hover:opacity-80 transition-opacity"
                 >
                     <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>
                         auto_stories
@@ -33,19 +26,19 @@ function Navbar({ currentPath, onNavigate }) {
                 <nav className="hidden md:flex items-center gap-6">
                     <button 
                         onClick={() => onNavigate('#/')}
-                        className={`text-sm font-semibold transition-colors duration-300 ${isActive('#/') && currentPath === '#/' ? 'text-[#d0c4c1]' : 'text-[#d0c4c1]/60 hover:text-[#d0c4c1]'}`}
+                        className={`text-sm font-semibold transition-colors duration-300 ${isActive('#/') && currentPath === '#/' ? 'text-primary' : 'text-on-surface-variant hover:text-primary'}`}
                     >
                         Home
                     </button>
                     <button 
                         onClick={() => onNavigate('#/discover')}
-                        className={`text-sm font-semibold transition-colors duration-300 ${isActive('#/discover') ? 'text-[#d0c4c1]' : 'text-[#d0c4c1]/60 hover:text-[#d0c4c1]'}`}
+                        className={`text-sm font-semibold transition-colors duration-300 ${isActive('#/discover') ? 'text-primary' : 'text-on-surface-variant hover:text-primary'}`}
                     >
                         Discover
                     </button>
                     <button 
                         onClick={() => onNavigate('#/library')}
-                        className={`text-sm font-semibold transition-colors duration-300 flex items-center gap-1.5 ${isActive('#/library') ? 'text-[#d0c4c1]' : 'text-[#d0c4c1]/60 hover:text-[#d0c4c1]'}`}
+                        className={`text-sm font-semibold transition-colors duration-300 flex items-center gap-1.5 ${isActive('#/library') ? 'text-primary' : 'text-on-surface-variant hover:text-primary'}`}
                     >
                         <span>Library</span>
                         {libraryCount > 0 && (
@@ -56,14 +49,14 @@ function Navbar({ currentPath, onNavigate }) {
                     </button>
                     <button 
                         onClick={() => onNavigate('#/suggest')}
-                        className={`text-sm font-semibold transition-colors duration-300 ${isActive('#/suggest') ? 'text-[#d0c4c1]' : 'text-[#d0c4c1]/60 hover:text-[#d0c4c1]'}`}
+                        className={`text-sm font-semibold transition-colors duration-300 ${isActive('#/suggest') ? 'text-primary' : 'text-on-surface-variant hover:text-primary'}`}
                     >
                         Suggest
                     </button>
                     {user && user.role === 'Admin' && (
                         <button 
                             onClick={() => onNavigate('#/admin')}
-                            className={`text-sm font-semibold px-2.5 py-1 rounded bg-[#2d2324] border border-[#504545]/40 text-amber-200 hover:text-amber-100 transition-colors flex items-center gap-1 ${isActive('#/admin') ? 'ring-1 ring-amber-400/50' : ''}`}
+                            className={`text-sm font-semibold px-2.5 py-1 rounded bg-surface-container-highest border border-outline-variant/40 text-amber-200 hover:text-amber-100 transition-colors flex items-center gap-1 ${isActive('#/admin') ? 'ring-1 ring-amber-400/50' : ''}`}
                         >
                             <span className="material-symbols-outlined text-xs">admin_panel_settings</span>
                             <span>Admin Queue</span>
@@ -72,19 +65,8 @@ function Navbar({ currentPath, onNavigate }) {
                 </nav>
             </div>
 
-            {/* Right: Search & Actions */}
+            {/* Right: User Profile / Actions */}
             <div className="flex items-center gap-4">
-                <div className="hidden lg:flex items-center bg-surface-container rounded-full px-4 py-1.5 border border-outline-variant/20 focus-within:border-primary/50 transition-colors">
-                    <span className="material-symbols-outlined text-on-surface-variant text-sm">search</span>
-                    <input 
-                        type="text" 
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onKeyDown={handleSearch}
-                        placeholder="Search Obsidian Library..." 
-                        className="bg-transparent border-none focus:ring-0 text-sm text-on-surface w-56 placeholder:text-on-surface-variant/50 ml-2 outline-none"
-                    />
-                </div>
 
                 {user ? (
                     <div className="relative">
@@ -117,7 +99,7 @@ function Navbar({ currentPath, onNavigate }) {
                                     className="w-full text-left px-3 py-2 rounded-lg hover:bg-surface-bright text-on-surface flex items-center gap-2 transition-colors"
                                 >
                                     <span className="material-symbols-outlined text-sm">bookmarks</span>
-                                    <span>My Obsidian Library</span>
+                                    <span>My Library</span>
                                 </button>
                                 <button 
                                     onClick={() => { setProfileMenuOpen(false); onNavigate('#/suggest'); }}

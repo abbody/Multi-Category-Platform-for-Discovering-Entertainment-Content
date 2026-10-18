@@ -28,8 +28,10 @@ switch ($action) {
         break;
 
     case 'featured':
-        $items = Content::getAll(['featured' => true, 'limit' => 6]);
-        sendResponse('success', $items, 'Featured items loaded.');
+    case 'recommended':
+        $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+        $items = Content::getPersonalizedRecommendations($userId, 6);
+        sendResponse('success', $items, 'Recommended items loaded.');
         break;
 
     case 'list':

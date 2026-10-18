@@ -1,6 +1,6 @@
 /**
- * Obsidian Library Sign Up Page
- * Matches Stitch Screen "Sign Up Page"
+ * MCDCE Sign Up Page
+ * Matches Screen "Sign Up Page"
  */
 
 function SignUpPage({ onNavigate }) {
@@ -62,7 +62,7 @@ function SignUpPage({ onNavigate }) {
                         Create Account
                     </h1>
                     <p className="text-on-surface-variant text-sm">
-                        Join the Obsidian Library to suggest and curate media archives.
+                        Join to suggest and curate media archives.
                     </p>
                 </div>
 
@@ -71,12 +71,7 @@ function SignUpPage({ onNavigate }) {
                     <button
                         type="button"
                         onClick={() => {
-                            facebookLogin({
-                                facebookId: 'fb_' + Date.now(),
-                                email: 'fb_newuser@mcd.local',
-                                displayName: 'New Facebook Scholar',
-                                avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80'
-                            }).then(() => onNavigate('#/'));
+                            window.location.href = '../backend/api/facebook_callback.php';
                         }}
                         className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white text-sm font-semibold tracking-wide transition-all shadow-lg shadow-[#1877F2]/20 active:scale-98"
                     >

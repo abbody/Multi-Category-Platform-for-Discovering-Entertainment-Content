@@ -3,3 +3,6 @@
 .DS_Store
 Thumbs.db
 backups/*.zip
+
+# Secrets (third-party API keys)
+backend/config/api_keys.php

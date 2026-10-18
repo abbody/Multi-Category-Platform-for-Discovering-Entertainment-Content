@@ -1,6 +1,6 @@
 /**
- * Obsidian Library Item Detail & Metadata Page
- * Matches Stitch Screen "Item Metadata - Elden Ring"
+ * MCDCE Item Detail & Metadata Page
+ * Matches Screen "Item Metadata - Elden Ring"
  * Integrated with Disqus Embed API v2 and Cross-Category Relations
  */
 
@@ -43,7 +43,7 @@ function DetailPage({ contentId, onNavigate }) {
             dsq.type = 'text/javascript';
             dsq.async = true;
             // Shortname fallback or placeholder for local dev
-            dsq.src = 'https://mcd-obsidian-library.disqus.com/embed.js';
+            dsq.src = 'https://mcdce-library.disqus.com/embed.js';
             dsq.onerror = () => {
                 console.log('Disqus loaded in fallback simulation mode for offline/local environment.');
             };
@@ -126,7 +126,7 @@ function DetailPage({ contentId, onNavigate }) {
                             <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isSaved ? "'FILL' 1" : "'FILL' 0" }}>
                                 bookmark
                             </span>
-                            <span>{isSaved ? 'Saved in Obsidian Library' : 'Save to Library'}</span>
+                            <span>{isSaved ? 'Saved in Library' : 'Save to Library'}</span>
                         </button>
                     </div>
                 </div>
@@ -169,20 +169,53 @@ function DetailPage({ contentId, onNavigate }) {
                     </div>
 
                     {/* Metadata Grid Specs */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                        <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
-                            <span className="text-[11px] uppercase tracking-wider text-on-surface-variant/70 font-semibold">Format / Scale</span>
-                            <p className="font-bold text-sm text-on-surface truncate">{item.seasons_volumes || 'Full Edition'}</p>
-                        </div>
-                        <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
-                            <span className="text-[11px] uppercase tracking-wider text-on-surface-variant/70 font-semibold">Author / Studio</span>
-                            <p className="font-bold text-sm text-on-surface truncate">{item.developer_author || 'Studio / Team'}</p>
-                        </div>
-                        <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
-                            <span className="text-[11px] uppercase tracking-wider text-on-surface-variant/70 font-semibold">Publisher</span>
-                            <p className="font-bold text-sm text-on-surface truncate">{item.publisher_studio || 'Archival Press'}</p>
-                        </div>
-                    </div>
+                    {(() => {
+                        const cat = (item.category_name || '').toLowerCase();
+                        let seasonVal = item.seasons_volumes;
+                        let authorVal = item.developer_author;
+                        let pubVal = item.publisher_studio;
+
+                        if (!seasonVal) {
+                            if (cat.includes('game')) seasonVal = '1 Season (Base Game)';
+                            else if (cat.includes('movie')) seasonVal = '1 Season (Feature Film)';
+                            else if (cat.includes('anime')) seasonVal = '1 Season';
+                            else if (cat.includes('novel') || cat.includes('manga')) seasonVal = '1 Volume';
+                            else seasonVal = '1 Season';
+                        }
+
+                        if (!authorVal) {
+                            if (cat.includes('game')) authorVal = 'Game Development Studio';
+                            else if (cat.includes('movie')) authorVal = 'Cinematic Production Team';
+                            else if (cat.includes('anime')) authorVal = 'Original Creator / Manga';
+                            else if (cat.includes('novel') || cat.includes('manga')) authorVal = 'Author / Writer';
+                            else authorVal = 'Creator Studio';
+                        }
+
+                        if (!pubVal) {
+                            if (cat.includes('game')) pubVal = 'Game Publisher';
+                            else if (cat.includes('movie')) pubVal = 'Cinema Studio / Distributor';
+                            else if (cat.includes('anime')) pubVal = 'Animation Studio';
+                            else if (cat.includes('novel') || cat.includes('manga')) pubVal = 'Publishing House';
+                            else pubVal = 'Publisher';
+                        }
+
+                        return (
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
+                                    <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">Season / Volume</span>
+                                    <p className="font-bold text-sm text-on-surface truncate" title={seasonVal}>{seasonVal}</p>
+                                </div>
+                                <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
+                                    <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">Author / Studio</span>
+                                    <p className="font-bold text-sm text-on-surface truncate" title={authorVal}>{authorVal}</p>
+                                </div>
+                                <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
+                                    <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">Publisher</span>
+                                    <p className="font-bold text-sm text-on-surface truncate" title={pubVal}>{pubVal}</p>
+                                </div>
+                            </div>
+                        );
+                    })()}
                 </div>
             </div>
 

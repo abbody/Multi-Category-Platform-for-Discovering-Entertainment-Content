@@ -1,5 +1,5 @@
 /**
- * Obsidian Library API Client (MCDCE)
+ * MCDCE API Client
  * Strictly communicates via JSON with backend PHP REST API.
  */
 
@@ -93,7 +93,10 @@ window.MCD_API = (function() {
             return request('content.php?action=trending');
         },
         async getFeatured() {
-            return request('content.php?action=featured');
+            return request(`content.php?action=recommended&_t=${Date.now()}`);
+        },
+        async getRecommended() {
+            return request(`content.php?action=recommended&_t=${Date.now()}`);
         },
         async getContentList(category = '', limit = 50) {
             const query = category ? `&category=${encodeURIComponent(category)}` : '';
@@ -173,6 +176,18 @@ window.MCD_API = (function() {
                 body: JSON.stringify({ suggestion_id: suggestionId, rejection_reason: rejectionReason })
             });
         },
+        async updateSuggestion(suggestionId, data) {
+            return request('admin_suggestions.php?action=update', {
+                method: 'POST',
+                body: JSON.stringify({ suggestion_id: suggestionId, ...data })
+            });
+        },
+        async deleteSuggestion(suggestionId) {
+            return request('admin_suggestions.php?action=delete', {
+                method: 'POST',
+                body: JSON.stringify({ suggestion_id: suggestionId })
+            });
+        },
         async createContent(contentData) {
             return request('admin_content.php?action=create', {
                 method: 'POST',
@@ -189,6 +204,30 @@ window.MCD_API = (function() {
             return request('admin_content.php?action=delete', {
                 method: 'POST',
                 body: JSON.stringify({ content_id: contentId })
+            });
+        },
+
+        // External Metadata Import (Admin) - API keys stay on the server
+        async searchExternal(query, service) {
+            const params = new URLSearchParams({ query, service });
+            return request(`search_external.php?${params.toString()}`);
+        },
+        async importExternalContent(item, categoryName) {
+            return request('save_content.php', {
+                method: 'POST',
+                body: JSON.stringify({
+                    category_name: categoryName,
+                    title: item.title,
+                    summary: item.summary,
+                    release_date: item.release_date,
+                    cover_image_url: item.cover_image_url,
+                    banner_image_url: item.banner_image_url,
+                    rating: item.rating,
+                    genre: item.genre,
+                    seasons_volumes: item.seasons_volumes,
+                    developer_author: item.developer_author,
+                    publisher_studio: item.publisher_studio
+                })
             });
         }
     };

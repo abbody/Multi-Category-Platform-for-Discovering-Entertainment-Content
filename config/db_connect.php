@@ -100,6 +100,7 @@ class DB {
                 suggestion_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 submitter_id INTEGER NOT NULL,
                 reviewer_id INTEGER,
+                content_id INTEGER,
                 title TEXT NOT NULL,
                 category_id INTEGER NOT NULL,
                 genre TEXT NOT NULL,
@@ -113,6 +114,7 @@ class DB {
                 rejection_reason TEXT,
                 FOREIGN KEY (submitter_id) REFERENCES User (user_id),
                 FOREIGN KEY (reviewer_id) REFERENCES User (user_id),
+                FOREIGN KEY (content_id) REFERENCES Content (content_id),
                 FOREIGN KEY (category_id) REFERENCES Category (category_id)
             );
 

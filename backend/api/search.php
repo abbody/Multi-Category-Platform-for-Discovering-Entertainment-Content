@@ -8,7 +8,7 @@ $categoryName = trim($_GET['category'] ?? '');
 $genre = trim($_GET['genre'] ?? '');
 $genresParam = $_GET['genres'] ?? null;
 $genres = is_array($genresParam) ? $genresParam : (!empty($genre) ? explode(',', $genre) : []);
-$limit = !empty($_GET['limit']) ? (int)$_GET['limit'] : 50;
+$limit = !empty($_GET['limit']) ? (int)$_GET['limit'] : 1000;
 
 $filters = [
     'query' => $query,

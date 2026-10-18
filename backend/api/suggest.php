@@ -39,6 +39,27 @@ switch ($action) {
             'cover_image_url' => $coverImageUrl
         ]);
 
+        // If submitted by an Administrator, add directly to system catalog without needing review
+        if ($user['role'] === 'Admin') {
+            $contentId = Suggestion::approve($suggestionId, (int)$user['user_id'], [
+                'cover_image_url' => $coverImageUrl,
+                'rating' => $rating,
+                'genre' => $genre,
+                'summary' => $summary,
+                'release_date' => $releaseDate,
+                'seasons_volumes' => $seasonsVolumes,
+                'developer_author' => $developerAuthor,
+                'publisher_studio' => $publisherStudio
+            ]);
+
+            sendResponse('success', [
+                'suggestion_id' => $suggestionId,
+                'content_id' => $contentId,
+                'auto_approved' => true
+            ], 'Admin suggestion directly added and published to the catalog!', 201);
+            break;
+        }
+
         sendResponse('success', ['suggestion_id' => $suggestionId], 'Suggestion submitted successfully. It will be reviewed by an archivist.', 201);
         break;
 

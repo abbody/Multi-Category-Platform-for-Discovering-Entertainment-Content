@@ -19,7 +19,7 @@ switch ($action) {
             sendResponse('error', null, 'Content ID is required.', 400);
         }
         $isSaved = Library::toggle((int)$user['user_id'], $contentId);
-        sendResponse('success', ['is_saved' => $isSaved], $isSaved ? 'Item added to your Obsidian Library.' : 'Item removed from your Obsidian Library.');
+        sendResponse('success', ['is_saved' => $isSaved], $isSaved ? 'Item added to your library.' : 'Item removed from your library.');
         break;
 
     case 'check':

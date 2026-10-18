@@ -1,6 +1,6 @@
 /**
- * Obsidian Media Card Component
- * Faithfully matches Stitch Obsidian Library Card Architecture
+ * Media Card Component
+ * MCDCE Media Card Architecture
  */
 
 function MediaCard({ item, onNavigate, onToggleBookmark, isBookmarked }) {
@@ -19,7 +19,7 @@ function MediaCard({ item, onNavigate, onToggleBookmark, isBookmarked }) {
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1e1818] via-transparent to-transparent opacity-60"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent opacity-60"></div>
             </div>
 
             {/* Content Details */}
@@ -73,7 +73,7 @@ function MediaCard({ item, onNavigate, onToggleBookmark, isBookmarked }) {
                                 ? 'bg-primary text-on-primary' 
                                 : 'bg-surface-container-highest text-on-surface-variant hover:text-primary hover:bg-surface-bright'
                         }`}
-                        title={isSaved ? 'Remove from Obsidian Library' : 'Save to Obsidian Library'}
+                        title={isSaved ? 'Remove from Library' : 'Save to Library'}
                     >
                         <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isSaved ? "'FILL' 1" : "'FILL' 0" }}>
                             bookmark

@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS `Suggestion` (
     `suggestion_id` INT AUTO_INCREMENT PRIMARY KEY,
     `submitter_id` INT NOT NULL,
     `reviewer_id` INT NULL,
+    `content_id` INT NULL,
     `title` VARCHAR(255) NOT NULL,
     `category_id` INT NOT NULL,
     `genre` VARCHAR(100) NOT NULL,
@@ -68,6 +69,7 @@ CREATE TABLE IF NOT EXISTS `Suggestion` (
     `rejection_reason` TEXT NULL,
     CONSTRAINT `fk_suggestion_submitter` FOREIGN KEY (`submitter_id`) REFERENCES `User` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_suggestion_reviewer` FOREIGN KEY (`reviewer_id`) REFERENCES `User` (`user_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `fk_suggestion_content` FOREIGN KEY (`content_id`) REFERENCES `Content` (`content_id`) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT `fk_suggestion_category` FOREIGN KEY (`category_id`) REFERENCES `Category` (`category_id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

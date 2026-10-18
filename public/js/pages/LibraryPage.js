@@ -1,6 +1,6 @@
 /**
- * Obsidian Library Collection Page
- * Matches Stitch Screen "Empty Library State" & Populated Collection View
+ * MCDCE Personal Library Page
+ * Matches Screen "Empty Library State" & Populated Collection View
  */
 
 function LibraryPage({ onNavigate }) {
@@ -37,13 +37,13 @@ function LibraryPage({ onNavigate }) {
                 </div>
                 <h2 className="text-3xl font-extrabold text-on-surface font-['Manrope']">Authentication Required</h2>
                 <p className="text-on-surface-variant text-sm leading-relaxed">
-                    Please sign in to view and curate your personal Obsidian Library archive.
+                    Please sign in to view and curate your personal library.
                 </p>
                 <button
                     onClick={() => onNavigate('#/login')}
                     className="px-8 py-3 rounded-full bg-primary text-on-primary font-bold text-sm shadow-xl shadow-primary/20 hover:brightness-110 active:scale-95 transition-all"
                 >
-                    Sign In to Obsidian
+                    Sign In
                 </button>
             </div>
         );
@@ -69,7 +69,7 @@ function LibraryPage({ onNavigate }) {
                 <div className="space-y-2">
                     <span className="text-xs uppercase tracking-widest text-primary font-bold">Personal Archive</span>
                     <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
-                        My Obsidian Library
+                        My Library
                     </h1>
                     <p className="text-on-surface-variant text-sm">
                         Your bookmarked media across all entertainment categories.
@@ -95,7 +95,7 @@ function LibraryPage({ onNavigate }) {
                 )}
             </div>
 
-            {/* Empty Library State matching Stitch Screen 902f3e4fafed47bab7760cd3e6f0df0d */}
+            {/* Empty Library State */}
             {items.length === 0 ? (
                 <div className="text-center py-28 px-4 bg-surface-container/60 rounded-3xl border border-outline-variant/20 max-w-2xl mx-auto space-y-6 shadow-2xl backdrop-blur-md">
                     <div className="w-20 h-20 rounded-full bg-surface-bright flex items-center justify-center mx-auto border border-outline-variant/30 text-on-surface-variant/40 shadow-inner">
@@ -107,7 +107,7 @@ function LibraryPage({ onNavigate }) {
                             Your Archive is Empty
                         </h2>
                         <p className="text-on-surface-variant text-sm leading-relaxed max-w-md mx-auto">
-                            You haven't saved any media to your personal Obsidian collection yet. Browse the discovery catalog to bookmark movies, games, manga, and novels.
+                            You haven't saved any media to your personal collection yet. Browse the discovery catalog to bookmark movies, games, manga, and novels.
                         </p>
                     </div>
 

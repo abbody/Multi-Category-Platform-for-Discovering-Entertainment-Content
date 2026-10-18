@@ -1,14 +1,15 @@
 /**
- * Obsidian Library Home Page
- * Matches Stitch Screen "Updated Home Page with User Suggestions"
+ * MCDCE Home Page
+ * Matches Screen "Updated Home Page with User Suggestions"
  */
 
 function HomePage({ onNavigate }) {
-    const { toggleBookmark, isBookmarked } = useAuth();
+    const { user, toggleBookmark, isBookmarked, libraryCount } = useAuth();
     const [trendingItems, setTrendingItems] = React.useState([]);
     const [recommendedItems, setRecommendedItems] = React.useState([]);
     const [userSuggestions, setUserSuggestions] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
+    const [recRefreshing, setRecRefreshing] = React.useState(false);
     const [comments, setComments] = React.useState([
         {
             id: 1,
@@ -34,7 +35,7 @@ function HomePage({ onNavigate }) {
         try {
             const [trendRes, featRes, suggRes] = await Promise.all([
                 MCD_API.getTrending(),
-                MCD_API.getFeatured(),
+                MCD_API.getRecommended(),
                 MCD_API.getApprovedSuggestions()
             ]);
 
@@ -54,9 +55,26 @@ function HomePage({ onNavigate }) {
         }
     };
 
+    const handleRefreshRecommended = async () => {
+        setRecRefreshing(true);
+        try {
+            const res = await MCD_API.getRecommended();
+            setRecommendedItems(res.data || []);
+        } catch (err) {
+            console.error('Error refreshing recommendations', err);
+        } finally {
+            setTimeout(() => setRecRefreshing(false), 300);
+        }
+    };
+
     React.useEffect(() => {
         loadData();
-    }, []);
+    }, [user, libraryCount]);
+
+    const handleToggleBookmark = async (contentId) => {
+        await toggleBookmark(contentId);
+        handleRefreshRecommended();
+    };
 
     const handleAddComment = (e) => {
         e.preventDefault();
@@ -79,9 +97,6 @@ function HomePage({ onNavigate }) {
         <main className="pt-28 pb-32 px-6 max-w-7xl mx-auto space-y-20 animate-fadeIn">
             {/* Hero Brand Introduction */}
             <div className="text-center max-w-3xl mx-auto space-y-4 pt-4">
-                <span className="inline-block px-3.5 py-1 rounded-full bg-surface-container-highest border border-outline-variant/30 text-primary text-xs uppercase tracking-widest font-bold">
-                    The Obsidian Library
-                </span>
                 <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-on-surface">
                     Centralized Media Discovery
                 </h1>
@@ -97,7 +112,7 @@ function HomePage({ onNavigate }) {
                         <div className="h-8 w-1 bg-primary rounded-full"></div>
                         <div>
                             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background">Trending Now</h2>
-                            <p className="text-on-surface-variant text-sm mt-0.5">Highly anticipated media across the obsidian collection.</p>
+                            <p className="text-on-surface-variant text-sm mt-0.5">Highly anticipated media across the collection.</p>
                         </div>
                     </div>
                     <button 
@@ -135,7 +150,7 @@ function HomePage({ onNavigate }) {
                                 key={item.content_id}
                                 item={item} 
                                 onNavigate={onNavigate} 
-                                onToggleBookmark={toggleBookmark}
+                                onToggleBookmark={handleToggleBookmark}
                                 isBookmarked={isBookmarked}
                             />
                         ))}
@@ -149,16 +164,32 @@ function HomePage({ onNavigate }) {
                     <div className="flex items-center gap-4">
                         <div className="h-8 w-1 bg-primary rounded-full"></div>
                         <div>
-                            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background">Recommended For You</h2>
-                            <p className="text-on-surface-variant text-sm mt-0.5">Curated selections based on your archive explorations.</p>
+                            <div className="flex items-center gap-2">
+                                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background">Recommended For You</h2>
+                                {user && libraryCount > 0 && (
+                                    <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30 text-[10px] font-bold uppercase tracking-wider">
+                                        Personalized
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-on-surface-variant text-sm mt-0.5">
+                                {user && libraryCount > 0 
+                                    ? "Tailored recommendations matching genres and media saved in your library."
+                                    : "Curated selections based on your archive explorations. Save items to your library to personalize!"
+                                }
+                            </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
                         <button 
-                            onClick={loadData}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/20 text-on-surface-variant hover:text-primary text-xs font-semibold tracking-wide transition-colors active:scale-95"
+                            onClick={handleRefreshRecommended}
+                            disabled={recRefreshing}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/20 text-on-surface-variant hover:text-primary text-xs font-semibold tracking-wide transition-all active:scale-95 disabled:opacity-50"
+                            title="Discover new recommendations"
                         >
-                            <span className="material-symbols-outlined text-sm">refresh</span>
+                            <span className={`material-symbols-outlined text-sm transition-transform duration-300 ${recRefreshing ? 'animate-spin text-primary' : ''}`}>
+                                refresh
+                            </span>
                             <span>Refresh</span>
                         </button>
                         <button 
@@ -175,13 +206,13 @@ function HomePage({ onNavigate }) {
                         No recommended entries available yet.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className={`grid grid-cols-1 md:grid-cols-3 gap-8 transition-opacity duration-300 ${recRefreshing ? 'opacity-40 scale-[0.99]' : 'opacity-100 scale-100'}`}>
                         {recommendedItems.map(item => (
                             <MediaCard 
                                 key={item.content_id}
                                 item={item} 
                                 onNavigate={onNavigate} 
-                                onToggleBookmark={toggleBookmark}
+                                onToggleBookmark={handleToggleBookmark}
                                 isBookmarked={isBookmarked}
                             />
                         ))}
@@ -214,21 +245,75 @@ function HomePage({ onNavigate }) {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {userSuggestions.map(sugg => (
-                            <div key={sugg.suggestion_id} className="bg-surface-container rounded-2xl p-6 border border-outline-variant/20 hover:border-primary/40 transition-all flex flex-col justify-between space-y-4">
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{sugg.category_name}</span>
-                                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">Approved</span>
+                        {userSuggestions.map(sugg => {
+                            const coverImg = sugg.cover_image_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80';
+                            return (
+                                <div 
+                                    key={sugg.suggestion_id} 
+                                    className="group bg-surface-container rounded-2xl overflow-hidden border border-outline-variant/20 hover:border-primary/40 transition-all duration-300 flex flex-col justify-between shadow-xl hover:-translate-y-1.5"
+                                >
+                                    {/* Suggested Item Picture */}
+                                    <div 
+                                        className="aspect-[16/9] w-full overflow-hidden bg-surface-container-highest relative cursor-pointer"
+                                        onClick={() => sugg.content_id && onNavigate(`#/detail/${sugg.content_id}`)}
+                                    >
+                                        <img 
+                                            src={coverImg} 
+                                            alt={sugg.title} 
+                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                                            loading="lazy"
+                                        />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent opacity-60"></div>
+                                        <div className="absolute top-3 left-3">
+                                            <span className="px-2.5 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider text-primary border border-outline-variant/30">
+                                                {sugg.category_name}
+                                            </span>
+                                        </div>
+                                        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 backdrop-blur-md border border-emerald-500/30 text-[10px] font-bold">
+                                            <span className="material-symbols-outlined text-xs">verified</span>
+                                            <span>Verified</span>
+                                        </div>
                                     </div>
-                                    <h4 className="text-xl font-bold text-on-surface">{sugg.title}</h4>
-                                    <p className="text-xs text-on-surface-variant line-clamp-3">{sugg.summary}</p>
+
+                                    {/* Card Content */}
+                                    <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <h4 
+                                                    onClick={() => sugg.content_id && onNavigate(`#/detail/${sugg.content_id}`)}
+                                                    className="text-lg font-bold text-on-surface hover:text-primary transition-colors cursor-pointer line-clamp-1 font-['Manrope']"
+                                                    title={sugg.title}
+                                                >
+                                                    {sugg.title}
+                                                </h4>
+                                                {sugg.rating && (
+                                                    <span className="flex items-center gap-1 text-primary text-xs font-bold">
+                                                        <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                                                        <span>{parseFloat(sugg.rating).toFixed(1)}</span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed">
+                                                {sugg.summary}
+                                            </p>
+                                        </div>
+
+                                        <div className="pt-3 border-t border-outline-variant/15 flex items-center justify-between text-[11px] text-on-surface-variant/75">
+                                            <span>Submitted by <strong className="text-on-surface">{sugg.submitter_name}</strong></span>
+                                            {sugg.content_id && (
+                                                <button 
+                                                    onClick={() => onNavigate(`#/detail/${sugg.content_id}`)}
+                                                    className="text-primary hover:underline font-semibold flex items-center gap-0.5 text-xs"
+                                                >
+                                                    <span>View</span>
+                                                    <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="pt-3 border-t border-outline-variant/10 text-[11px] text-on-surface-variant/70">
-                                    Submitted by <strong className="text-on-surface">{sugg.submitter_name}</strong>
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </section>
@@ -238,7 +323,7 @@ function HomePage({ onNavigate }) {
                 <div className="max-w-4xl mx-auto space-y-8">
                     <div className="space-y-1">
                         <h3 className="text-2xl font-bold text-on-background">Community Discussions</h3>
-                        <p className="text-on-surface-variant text-sm">Engage with fellow archivists in the obsidian library discourse.</p>
+                        <p className="text-on-surface-variant text-sm">Engage with fellow community members and archivists in the discussion.</p>
                     </div>
 
                     {/* Post Comment Box */}

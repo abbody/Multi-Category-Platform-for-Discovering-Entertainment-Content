@@ -63,7 +63,7 @@ function AuthProvider({ children }) {
         const res = await MCD_API.register(displayName, email, password);
         setUser(res.data.user);
         await loadLibrary();
-        showToast(`Account created. Welcome to the Obsidian Library, ${res.data.user.display_name}!`);
+        showToast(`Account created. Welcome, ${res.data.user.display_name}!`);
         return res.data.user;
     };
 
@@ -71,8 +71,8 @@ function AuthProvider({ children }) {
         // Facebook OAuth Flow / Simulation
         const fbUser = mockData || {
             facebookId: 'fb_' + Math.floor(1000000000 + Math.random() * 9000000000),
-            email: 'facebook.scholar@mcd.local',
-            displayName: 'Obsidian Scholar (FB)',
+            email: 'facebook.user@mcd.local',
+            displayName: 'Community Scholar (FB)',
             avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80'
         };
 
@@ -88,12 +88,12 @@ function AuthProvider({ children }) {
         setUser(null);
         setLibraryIds(new Set());
         setLibraryCount(0);
-        showToast('Signed out of Obsidian Library.');
+        showToast('Signed out.');
     };
 
     const toggleBookmark = async (contentId) => {
         if (!user) {
-            showToast('Please sign in to save items to your Obsidian Library.', 'info');
+            showToast('Please sign in to save items to your library.', 'info');
             window.location.hash = '#/login';
             return;
         }

@@ -1,6 +1,6 @@
 /**
- * Obsidian Library Submit Suggestion Page
- * Matches Stitch Screen "Submit Suggestion"
+ * MCDCE Submit Suggestion Page
+ * Matches Screen "Submit Suggestion"
  * Supports Direct Device Photo Upload with Instant Live Preview,
  * Multi-Genre Selection, Author/Developer, Publisher/Studio, and Rating.
  */
@@ -113,9 +113,13 @@ function SuggestPage({ onNavigate }) {
                 cover_image_url: finalImageUrl || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'
             };
 
-            await MCD_API.submitSuggestion(payload);
-            showToast('Suggestion successfully submitted to the Archivist Review Queue!');
-            
+            const res = await MCD_API.submitSuggestion(payload);
+            if (user?.role === 'Admin' || res?.data?.auto_approved) {
+                showToast('Admin submission directly approved and published to catalog!', 'success');
+            } else {
+                showToast('Suggestion successfully submitted to the Archivist Review Queue!');
+            }
+
             // Reset form
             setFormData({
                 title: '',
@@ -145,12 +149,16 @@ function SuggestPage({ onNavigate }) {
         <main className="pt-28 pb-32 px-6 max-w-5xl mx-auto space-y-16 animate-fadeIn">
             {/* Header */}
             <div className="space-y-2">
-                <span className="text-xs uppercase tracking-widest text-primary font-bold">Community Contribution</span>
+                <span className="text-xs uppercase tracking-widest text-primary font-bold">
+                    {user?.role === 'Admin' ? 'Archivist Administrator Direct Publishing' : 'Community Contribution'}
+                </span>
                 <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
-                    Submit Media Suggestion
+                    {user?.role === 'Admin' ? 'Direct Catalog & Verified Entry' : 'Submit Media Suggestion'}
                 </h1>
                 <p className="text-on-surface-variant text-sm max-w-2xl leading-relaxed">
-                    Help expand the Obsidian Library collection. Submissions will enter the archivist verification queue before publishing.
+                    {user?.role === 'Admin' 
+                        ? 'As an Administrator, submissions bypass the queue and are directly published to the catalog and featured in Archivist Verified Submissions.' 
+                        : 'Help expand the media catalog collection. Submissions will enter the verification queue before publishing.'}
                 </p>
             </div>
 
@@ -163,7 +171,7 @@ function SuggestPage({ onNavigate }) {
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Media Title *
                             </label>
-                            <input 
+                            <input
                                 type="text"
                                 required
                                 value={formData.title}
@@ -177,7 +185,7 @@ function SuggestPage({ onNavigate }) {
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Category *
                             </label>
-                            <select 
+                            <select
                                 value={formData.category_id}
                                 onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-4 py-3 rounded-xl text-sm text-on-surface outline-none transition-all"
@@ -192,7 +200,7 @@ function SuggestPage({ onNavigate }) {
                     </div>
 
                     {/* Multi-Genre Selector */}
-                    <GenreSelector 
+                    <GenreSelector
                         selectedGenres={formData.genre}
                         onChange={(genres) => setFormData({ ...formData, genre: genres.join(' / ') })}
                         label="Primary Genres / Tags *"
@@ -206,7 +214,7 @@ function SuggestPage({ onNavigate }) {
                                 <span className="material-symbols-outlined text-sm text-primary">person_outline</span>
                                 <span>Author / Developer / Director</span>
                             </label>
-                            <input 
+                            <input
                                 type="text"
                                 value={formData.developer_author}
                                 onChange={(e) => setFormData({ ...formData, developer_author: e.target.value })}
@@ -220,7 +228,7 @@ function SuggestPage({ onNavigate }) {
                                 <span className="material-symbols-outlined text-sm text-primary">apartment</span>
                                 <span>Publisher / Studio / Label</span>
                             </label>
-                            <input 
+                            <input
                                 type="text"
                                 value={formData.publisher_studio}
                                 onChange={(e) => setFormData({ ...formData, publisher_studio: e.target.value })}
@@ -236,7 +244,7 @@ function SuggestPage({ onNavigate }) {
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Release Date
                             </label>
-                            <input 
+                            <input
                                 type="date"
                                 value={formData.release_date}
                                 onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
@@ -248,11 +256,11 @@ function SuggestPage({ onNavigate }) {
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                                 Volumes / Format / Episodes
                             </label>
-                            <input 
+                            <input
                                 type="text"
                                 value={formData.seasons_volumes}
                                 onChange={(e) => setFormData({ ...formData, seasons_volumes: e.target.value })}
-                                placeholder="e.g. 10 Episodes / 4 Vols / DLC"
+                                placeholder="e.g. 10 Episodes / 4 Vols"
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-3 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
                         </div>
@@ -264,7 +272,7 @@ function SuggestPage({ onNavigate }) {
                             </label>
                             <div className="flex items-center gap-2 bg-surface-container-highest border border-outline-variant/30 rounded-xl px-3 py-2.5">
                                 <span className="material-symbols-outlined text-primary text-base" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                                <input 
+                                <input
                                     type="number"
                                     step="0.1"
                                     min="0.0"
@@ -283,9 +291,9 @@ function SuggestPage({ onNavigate }) {
                             <span className="material-symbols-outlined text-sm text-primary">add_photo_alternate</span>
                             <span>Cover Photo (from Device)</span>
                         </label>
-                        
+
                         <div>
-                            <input 
+                            <input
                                 type="file"
                                 ref={fileInputRef}
                                 accept="image/*"
@@ -326,7 +334,7 @@ function SuggestPage({ onNavigate }) {
                                     </div>
                                 </div>
                             ) : (
-                                <div 
+                                <div
                                     onDragOver={(e) => e.preventDefault()}
                                     onDrop={handleDrop}
                                     onClick={() => fileInputRef.current?.click()}
@@ -353,7 +361,7 @@ function SuggestPage({ onNavigate }) {
                         <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                             Archival Summary & Synopsis *
                         </label>
-                        <textarea 
+                        <textarea
                             rows="4"
                             required
                             value={formData.summary}
@@ -367,7 +375,11 @@ function SuggestPage({ onNavigate }) {
                     <div className="p-4 rounded-xl bg-surface-container-highest/60 border border-outline-variant/20 flex gap-3 text-xs text-on-surface-variant leading-relaxed">
                         <span className="material-symbols-outlined text-primary text-base shrink-0">info</span>
                         <div>
-                            <span className="font-bold text-on-surface">Archival Protocol:</span> Entries are stored with a <code className="text-amber-200">Pending</code> state and will not appear publicly until reviewed by an administrator.
+                            {user?.role === 'Admin' ? (
+                                <span><strong className="text-on-surface">Archival Protocol:</strong> You are signed in as an <code className="text-emerald-300">Administrator</code>. Your suggestion will be added directly to the system and live catalog without requiring approval.</span>
+                            ) : (
+                                <span><strong className="text-on-surface">Archival Protocol:</strong> Entries are stored with a <code className="text-amber-200">Pending</code> state and will not appear publicly until reviewed by an administrator.</span>
+                            )}
                         </div>
                     </div>
 
@@ -384,12 +396,14 @@ function SuggestPage({ onNavigate }) {
                         ) : submitting ? (
                             <>
                                 <span className="material-symbols-outlined text-base animate-spin">hourglass_top</span>
-                                <span>Submitting to Queue...</span>
+                                <span>{user?.role === 'Admin' ? 'Publishing to Catalog...' : 'Submitting to Queue...'}</span>
                             </>
                         ) : (
                             <>
-                                <span className="material-symbols-outlined text-base">send</span>
-                                <span>Submit Suggestion for Review</span>
+                                <span className="material-symbols-outlined text-base">
+                                    {user?.role === 'Admin' ? 'publish' : 'send'}
+                                </span>
+                                <span>{user?.role === 'Admin' ? 'Directly Add to Catalog' : 'Submit Suggestion for Review'}</span>
                             </>
                         )}
                     </button>

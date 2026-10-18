@@ -1,6 +1,6 @@
 /**
- * Obsidian Library Discovery & Search Page
- * Matches Stitch Screen "Refined Search Results"
+ * MCDCE Discovery & Search Page
+ * Matches Screen "Refined Search Results"
  * Supports Multi-Genre Simultaneous Selection
  */
 
@@ -15,6 +15,9 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
     const [loading, setLoading] = React.useState(true);
     const [genreSearch, setGenreSearch] = React.useState('');
     const [showAllGenres, setShowAllGenres] = React.useState(false);
+    const [currentPage, setCurrentPage] = React.useState(1);
+
+    const ITEMS_PER_PAGE = 12;
 
     const allGenresList = window.GLOBAL_GENRES || [
         'Dark Fantasy', 'Action', 'Sci-Fi', 'Cyberpunk', 'Steampunk', 'Mystery', 
@@ -32,6 +35,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
     };
 
     const toggleGenre = (genre) => {
+        setCurrentPage(1);
         if (genre === 'All') {
             setSelectedGenres([]);
             return;
@@ -62,6 +66,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
             }
 
             setResults(items);
+            setCurrentPage(1);
         } catch (err) {
             console.error('Search error', err);
         } finally {
@@ -88,6 +93,42 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
 
     const displayedGenres = showAllGenres ? visibleGenres : visibleGenres.slice(0, 18);
 
+    // Pagination calculations
+    const totalItems = results.length;
+    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE) || 1;
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const paginatedResults = results.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+    const changePage = (newPage) => {
+        if (newPage >= 1 && newPage <= totalPages) {
+            setCurrentPage(newPage);
+            const el = document.getElementById('discovery-results-grid');
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                window.scrollTo({ top: 380, behavior: 'smooth' });
+            }
+        }
+    };
+
+    const getPageNumbers = () => {
+        const pages = [];
+        if (totalPages <= 7) {
+            for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else {
+            pages.push(1);
+            if (currentPage > 3) pages.push('...');
+            
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+            for (let i = start; i <= end; i++) pages.push(i);
+            
+            if (currentPage < totalPages - 2) pages.push('...');
+            pages.push(totalPages);
+        }
+        return pages;
+    };
+
     return (
         <main className="pt-28 pb-32 px-6 max-w-7xl mx-auto space-y-12 animate-fadeIn">
             {/* Header & Main Search Bar */}
@@ -107,7 +148,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                     <div className="flex items-center bg-surface-container rounded-2xl px-5 py-4 border border-outline-variant/30 focus-within:border-primary/60 shadow-2xl transition-all">
                         <span className="material-symbols-outlined text-on-surface-variant text-2xl mr-3">search</span>
                         <input 
-                            type="text"
+                            type="text" 
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search by title, creator, lore, or keywords..."
@@ -143,10 +184,10 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                             return (
                                 <button
                                     key={cat.category_id}
-                                    onClick={() => setSelectedCategory(cat.category_name)}
+                                    onClick={() => { setSelectedCategory(cat.category_name); setCurrentPage(1); }}
                                     className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
                                         isSelected 
-                                            ? 'bg-primary text-on-primary shadow-lg shadow-primary/20 scale-105' 
+                                             ? 'bg-primary text-on-primary shadow-lg shadow-primary/20 scale-105' 
                                             : 'bg-surface-container-highest text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
                                     }`}
                                 >
@@ -182,7 +223,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                             {selectedGenres.length > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => setSelectedGenres([])}
+                                    onClick={() => { setSelectedGenres([]); setCurrentPage(1); }}
                                     className="text-xs text-error hover:underline font-semibold"
                                 >
                                     Clear Genres
@@ -195,7 +236,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                     <div className="flex flex-wrap gap-2">
                         <button
                             type="button"
-                            onClick={() => setSelectedGenres([])}
+                            onClick={() => { setSelectedGenres([]); setCurrentPage(1); }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                                 selectedGenres.length === 0
                                     ? 'bg-primary text-on-primary shadow-sm'
@@ -238,17 +279,18 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                     </div>
                 </div>
 
-                {/* Sort Controls */}
-                <div className="flex items-center justify-between pt-3 border-t border-outline-variant/10 text-xs text-on-surface-variant">
+                {/* Sort Controls & Stats */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/10 text-xs text-on-surface-variant">
                     <span>
-                        Showing <strong className="text-on-surface">{results.length}</strong> catalog items
+                        Showing <strong className="text-on-surface">{totalItems > 0 ? startIndex + 1 : 0}–{Math.min(startIndex + ITEMS_PER_PAGE, totalItems)}</strong> of <strong className="text-on-surface">{totalItems}</strong> catalog items
+                        {totalPages > 1 && <span> (Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>)</span>}
                         {selectedGenres.length > 0 && <span> matching <strong>[{selectedGenres.join(', ')}]</strong></span>}
                     </span>
                     <div className="flex items-center gap-2">
                         <span>Sort by:</span>
                         <select 
                             value={sortBy} 
-                            onChange={(e) => setSortBy(e.target.value)}
+                            onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }}
                             className="bg-surface-container-highest text-on-surface rounded-lg px-3 py-1.5 border border-outline-variant/30 text-xs outline-none focus:border-primary"
                         >
                             <option value="rating">Highest Rating</option>
@@ -260,24 +302,24 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
             </div>
 
             {/* Results Grid */}
-            <div className="space-y-6">
+            <div id="discovery-results-grid" className="space-y-10 scroll-mt-24">
                 {loading ? (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {[1, 2, 3, 4, 5, 6].map(n => (
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => (
                             <div key={n} className="h-80 bg-surface-container rounded-xl shimmer border border-outline-variant/10"></div>
                         ))}
                     </div>
-                ) : results.length === 0 ? (
+                ) : paginatedResults.length === 0 ? (
                     <div className="text-center py-24 bg-surface-container rounded-2xl border border-outline-variant/20 space-y-4">
                         <span className="material-symbols-outlined text-5xl text-on-surface-variant/40">search_off</span>
                         <h3 className="text-xl font-bold text-on-surface font-['Manrope']">No Catalog Entries Found</h3>
                         <p className="text-sm text-on-surface-variant max-w-md mx-auto">
-                            No titles match the selected genres {selectedGenres.length > 0 ? `(${selectedGenres.join(', ')})` : ''}. Try broadening your filter or submit this title as a community entry.
+                            No titles match the selected filters {selectedGenres.length > 0 ? `(${selectedGenres.join(', ')})` : ''}. Try broadening your filter or submit this title as a community entry.
                         </p>
                         <div className="flex justify-center gap-3 pt-2">
                             {selectedGenres.length > 0 && (
                                 <button
-                                    onClick={() => setSelectedGenres([])}
+                                    onClick={() => { setSelectedGenres([]); setCurrentPage(1); }}
                                     className="px-5 py-2.5 rounded-full bg-surface-container-highest text-on-surface text-sm font-semibold hover:bg-surface-bright"
                                 >
                                     Reset Genre Filters
@@ -292,17 +334,85 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                         </div>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {results.map(item => (
-                            <MediaCard 
-                                key={item.content_id}
-                                item={item} 
-                                onNavigate={onNavigate} 
-                                onToggleBookmark={toggleBookmark}
-                                isBookmarked={isBookmarked}
-                            />
-                        ))}
-                    </div>
+                    <>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            {paginatedResults.map(item => (
+                                <MediaCard 
+                                    key={item.content_id}
+                                    item={item} 
+                                    onNavigate={onNavigate} 
+                                    onToggleBookmark={toggleBookmark}
+                                    isBookmarked={isBookmarked}
+                                />
+                            ))}
+                        </div>
+
+                        {/* Pagination Navigation Bar */}
+                        {totalPages > 1 && (
+                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-outline-variant/20 bg-surface-container/30 px-6 py-4 rounded-2xl">
+                                <div className="text-xs text-on-surface-variant">
+                                    Page <strong className="text-on-surface font-bold">{currentPage}</strong> of <strong className="text-on-surface font-bold">{totalPages}</strong> ({totalItems} total items)
+                                </div>
+
+                                <div className="flex items-center gap-1.5">
+                                    {/* Previous Button */}
+                                    <button
+                                        onClick={() => changePage(currentPage - 1)}
+                                        disabled={currentPage === 1}
+                                        className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
+                                            currentPage === 1
+                                                ? 'opacity-40 cursor-not-allowed bg-surface-container text-on-surface-variant'
+                                                : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface active:scale-95 border border-outline-variant/30 hover:border-primary/40'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-sm">chevron_left</span>
+                                        <span className="hidden sm:inline">Previous</span>
+                                    </button>
+
+                                    {/* Page Number Pills */}
+                                    <div className="flex items-center gap-1">
+                                        {getPageNumbers().map((p, idx) => {
+                                            if (p === '...') {
+                                                return (
+                                                    <span key={`dots-${idx}`} className="px-2 text-xs text-on-surface-variant select-none">
+                                                        ...
+                                                    </span>
+                                                );
+                                            }
+                                            const isCurrent = p === currentPage;
+                                            return (
+                                                <button
+                                                    key={p}
+                                                    onClick={() => changePage(p)}
+                                                    className={`w-9 h-9 rounded-xl text-xs font-bold transition-all ${
+                                                        isCurrent
+                                                            ? 'bg-primary text-on-primary shadow-lg shadow-primary/30 scale-105'
+                                                            : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface-variant hover:text-on-surface border border-outline-variant/20 hover:border-primary/30'
+                                                    }`}
+                                                >
+                                                    {p}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Next Button */}
+                                    <button
+                                        onClick={() => changePage(currentPage + 1)}
+                                        disabled={currentPage === totalPages}
+                                        className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
+                                            currentPage === totalPages
+                                                ? 'opacity-40 cursor-not-allowed bg-surface-container text-on-surface-variant'
+                                                : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface active:scale-95 border border-outline-variant/30 hover:border-primary/40'
+                                        }`}
+                                    >
+                                        <span className="hidden sm:inline">Next</span>
+                                        <span className="material-symbols-outlined text-sm">chevron_right</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </main>

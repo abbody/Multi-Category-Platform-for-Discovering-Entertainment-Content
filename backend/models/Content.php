@@ -163,9 +163,123 @@ class Content {
         return $stmt->execute([$id]);
     }
 
+    public static function getPersonalizedRecommendations(?int $userId, int $limit = 6, bool $shuffle = true): array {
+        $pdo = DB::getConnection();
+        
+        // Candidate pool size to pull from before selecting/shuffling
+        $poolSize = max(30, $limit * 5);
+
+        if (!$userId) {
+            // Unauthenticated guests: pool top rated featured items and shuffle
+            $candidates = self::getAll(['featured' => true, 'limit' => $poolSize]);
+            if ($shuffle && count($candidates) > $limit) {
+                shuffle($candidates);
+            }
+            return array_slice($candidates, 0, $limit);
+        }
+
+        // 1. Fetch user's saved items in library
+        $stmt = $pdo->prepare("
+            SELECT c.content_id, c.genre, c.category_id 
+            FROM User_Library ul 
+            JOIN Content c ON ul.content_id = c.content_id 
+            WHERE ul.user_id = ?
+        ");
+        $stmt->execute([$userId]);
+        $libraryItems = $stmt->fetchAll();
+
+        if (empty($libraryItems)) {
+            // User has no saved items yet: return top rated items
+            $candidates = self::getAll(['featured' => true, 'limit' => $poolSize]);
+            if ($shuffle && count($candidates) > $limit) {
+                shuffle($candidates);
+            }
+            return array_slice($candidates, 0, $limit);
+        }
+
+        $savedIds = array_column($libraryItems, 'content_id');
+
+        // 2. Extract and weight user's top genres
+        $genreCounts = [];
+        $categoryCounts = [];
+        foreach ($libraryItems as $item) {
+            $catId = (int)$item['category_id'];
+            $categoryCounts[$catId] = ($categoryCounts[$catId] ?? 0) + 1;
+
+            $parts = preg_split('/[\/,]+/', $item['genre']);
+            foreach ($parts as $g) {
+                $g = trim($g);
+                if ($g !== '' && strtolower($g) !== 'uncategorized') {
+                    $genreCounts[$g] = ($genreCounts[$g] ?? 0) + 1;
+                }
+            }
+        }
+
+        arsort($genreCounts);
+        arsort($categoryCounts);
+        $topGenres = array_slice(array_keys($genreCounts), 0, 8);
+
+        // 3. Query candidate content matching user's favorite genres (excluding already saved items)
+        $placeholders = implode(',', array_fill(0, count($savedIds), '?'));
+        $genreLikes = [];
+        $params = $savedIds; // for NOT IN (...)
+
+        foreach ($topGenres as $tg) {
+            $genreLikes[] = "LOWER(c.genre) LIKE LOWER(?)";
+            $params[] = '%' . $tg . '%';
+        }
+
+        $sql = "
+            SELECT c.*, cat.category_name, u.display_name AS creator_name
+            FROM Content c
+            JOIN Category cat ON c.category_id = cat.category_id
+            LEFT JOIN User u ON c.created_by = u.user_id
+            WHERE c.content_id NOT IN ($placeholders)
+        ";
+
+        if (!empty($genreLikes)) {
+            $sql .= " AND (" . implode(" OR ", $genreLikes) . ")";
+        }
+
+        $sql .= " ORDER BY c.rating DESC, c.created_at DESC LIMIT " . (int)$poolSize;
+
+        $recStmt = $pdo->prepare($sql);
+        $recStmt->execute($params);
+        $candidates = $recStmt->fetchAll();
+
+        // 4. If pool is small, backfill with top items from user's favorite categories or catalog
+        if (count($candidates) < $poolSize) {
+            $needed = $poolSize - count($candidates);
+            $existingRecIds = array_merge($savedIds, array_column($candidates, 'content_id'));
+            $fillPlaceholders = implode(',', array_fill(0, count($existingRecIds), '?'));
+
+            $fillSql = "
+                SELECT c.*, cat.category_name, u.display_name AS creator_name
+                FROM Content c
+                JOIN Category cat ON c.category_id = cat.category_id
+                LEFT JOIN User u ON c.created_by = u.user_id
+                WHERE c.content_id NOT IN ($fillPlaceholders)
+                ORDER BY c.rating DESC, c.created_at DESC
+                LIMIT " . (int)$needed;
+
+            $fillStmt = $pdo->prepare($fillSql);
+            $fillStmt->execute($existingRecIds);
+            $fillItems = $fillStmt->fetchAll();
+            $candidates = array_merge($candidates, $fillItems);
+        }
+
+        if ($shuffle && count($candidates) > $limit) {
+            // Shuffle candidate pool to provide fresh items on every refresh
+            shuffle($candidates);
+        }
+
+        return array_slice($candidates, 0, $limit);
+    }
+
     public static function getCategories(): array {
         $pdo = DB::getConnection();
         $stmt = $pdo->query("SELECT * FROM Category ORDER BY category_id ASC");
         return $stmt->fetchAll();
     }
 }
+

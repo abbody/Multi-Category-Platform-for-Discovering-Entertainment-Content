@@ -1,5 +1,5 @@
 /**
- * Obsidian Library Root React Application (MCDCE)
+ * MCDCE Root React Application
  * Client-side Router and Global State Coordinator
  */
 
@@ -66,7 +66,7 @@ function App() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col bg-[#110d0d] text-[#f3e2e1] selection:bg-[#d0c4c1] selection:text-[#473e3d]">
+        <div className="min-h-screen flex flex-col bg-background text-on-surface selection:bg-primary selection:text-on-primary">
             {/* Top Navigation Bar */}
             <Navbar currentPath={currentRoute} onNavigate={navigate} />
 
@@ -74,9 +74,6 @@ function App() {
             <div className="flex-1">
                 {renderPage()}
             </div>
-
-            {/* Editorial Footer */}
-            <Footer onNavigate={navigate} />
 
             {/* Global Toast Notification */}
             {toast && (
@@ -86,7 +83,7 @@ function App() {
                             ? 'bg-red-950/90 border-red-500/40 text-red-200'
                             : toast.type === 'info'
                             ? 'bg-blue-950/90 border-blue-500/40 text-blue-200'
-                            : 'bg-[#251e1e]/90 border-primary/40 text-primary'
+                            : 'bg-surface-container-high/90 border-primary/40 text-primary'
                     }`}>
                         <span className="material-symbols-outlined text-lg">
                             {toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'check_circle'}
