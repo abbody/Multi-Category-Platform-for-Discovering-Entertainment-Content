@@ -1,5 +1,5 @@
 /**
- * MCDCE API Client
+ * MCD API Client
  * Strictly communicates via JSON with backend PHP REST API.
  */
 
@@ -88,6 +88,10 @@ window.MCD_API = (function() {
         // Content & Discovery
         async getCategories() {
             return request('content.php?action=categories');
+        },
+        async getGenres(category = '') {
+            const query = category ? `&category=${encodeURIComponent(category)}` : '';
+            return request(`content.php?action=genres${query}`);
         },
         async getTrending() {
             return request('content.php?action=trending');
@@ -228,6 +232,17 @@ window.MCD_API = (function() {
                     developer_author: item.developer_author,
                     publisher_studio: item.publisher_studio
                 })
+            });
+        },
+
+        // Automated Catalog Synchronization Engine (Admin)
+        async getCatalogSyncStatus() {
+            return request('sync_catalog.php?action=status');
+        },
+        async triggerCatalogSync(action = 'sync_all', limit = 100, mode = 'latest') {
+            const limParam = (limit === 'unlimited' || limit === 0 || limit === '0') ? 'unlimited' : limit;
+            return request(`sync_catalog.php?action=${action}&limit=${limParam}&mode=${encodeURIComponent(mode)}`, {
+                method: 'POST'
             });
         }
     };

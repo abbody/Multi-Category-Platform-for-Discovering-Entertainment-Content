@@ -1,5 +1,5 @@
 /**
- * MCDCE Item Detail & Metadata Page
+ * MCD Item Detail & Metadata Page
  * Matches Screen "Item Metadata - Elden Ring"
  * Integrated with Disqus Embed API v2 and Cross-Category Relations
  */
@@ -16,7 +16,6 @@ function DetailPage({ contentId, onNavigate }) {
         try {
             const res = await MCD_API.getContentDetail(contentId);
             setItem(res.data);
-            initDisqus(contentId, res.data.title);
         } catch (err) {
             setError(err.message || 'Failed to load item metadata');
         } finally {
@@ -25,16 +24,28 @@ function DetailPage({ contentId, onNavigate }) {
     };
 
     const initDisqus = (id, title) => {
-        // Embed Disqus using unique content_id thread configuration
+        // Universal Code: Configure page URL and page identifier for dynamic item thread
+        const canonicalUrl = `${window.location.origin}${window.location.pathname}#/detail/${id}`;
         window.disqus_config = function () {
-            this.page.url = window.location.href;
+            this.page.url = canonicalUrl;
             this.page.identifier = `mcd_content_${id}`;
-            this.page.title = `MCDCE: ${title}`;
+            this.page.title = `MCD: ${title}`;
         };
+
+        if (window.DISQUS) {
+            try {
+                window.DISQUS.reset({
+                    reload: true,
+                    config: window.disqus_config
+                });
+                return;
+            } catch (e) {
+                console.log('Disqus reset error:', e);
+            }
+        }
 
         const disqusContainer = document.getElementById('disqus_thread');
         if (disqusContainer) {
-            // Remove previous script if any
             const existingScript = document.getElementById('disqus-embed-script');
             if (existingScript) existingScript.remove();
 
@@ -42,10 +53,10 @@ function DetailPage({ contentId, onNavigate }) {
             dsq.id = 'disqus-embed-script';
             dsq.type = 'text/javascript';
             dsq.async = true;
-            // Shortname fallback or placeholder for local dev
-            dsq.src = 'https://mcdce-library.disqus.com/embed.js';
+            dsq.src = 'https://mcd-2.disqus.com/embed.js';
+            dsq.setAttribute('data-timestamp', +new Date());
             dsq.onerror = () => {
-                console.log('Disqus loaded in fallback simulation mode for offline/local environment.');
+                console.log('Disqus embed script failed or blocked by network.');
             };
             (document.head || document.body).appendChild(dsq);
         }
@@ -57,6 +68,17 @@ function DetailPage({ contentId, onNavigate }) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     }, [contentId]);
+
+    React.useEffect(() => {
+        if (!loading && item && item.content_id) {
+            initDisqus(item.content_id, item.title);
+            if (window.DISQUSWIDGETS) {
+                try {
+                    window.DISQUSWIDGETS.getCount({ reset: true });
+                } catch (e) {}
+            }
+        }
+    }, [loading, item?.content_id]);
 
     if (loading) {
         return (
@@ -72,7 +94,7 @@ function DetailPage({ contentId, onNavigate }) {
                 <span className="material-symbols-outlined text-6xl text-error">error</span>
                 <h2 className="text-2xl font-bold text-on-surface">Metadata Archive Not Found</h2>
                 <p className="text-on-surface-variant text-sm">{error || 'The requested catalog item does not exist.'}</p>
-                <button 
+                <button
                     onClick={() => onNavigate('#/discover')}
                     className="px-6 py-2.5 rounded-full bg-primary text-on-primary font-bold text-sm shadow-lg hover:brightness-110"
                 >
@@ -102,9 +124,9 @@ function DetailPage({ contentId, onNavigate }) {
                 {/* Left: Cover Image */}
                 <div className="lg:col-span-5 space-y-4">
                     <div className="aspect-[3/4] w-full rounded-2xl overflow-hidden shadow-2xl shadow-black/80 border border-outline-variant/30 bg-surface-container relative group">
-                        <img 
-                            src={item.cover_image_url} 
-                            alt={item.title} 
+                        <img
+                            src={item.cover_image_url}
+                            alt={item.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
                         <div className="absolute top-4 right-4 bg-surface-container-highest/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-outline-variant/40 flex items-center gap-1.5 text-primary shadow-xl">
@@ -115,13 +137,12 @@ function DetailPage({ contentId, onNavigate }) {
 
                     {/* Action Bar */}
                     <div className="flex gap-4">
-                        <button 
+                        <button
                             onClick={() => toggleBookmark(item.content_id)}
-                            className={`flex-1 py-3 px-6 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 shadow-xl ${
-                                isSaved
-                                    ? 'bg-primary text-on-primary shadow-primary/20 hover:brightness-110'
-                                    : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface border border-outline-variant/30 hover:border-primary/50'
-                            }`}
+                            className={`flex-1 py-3 px-6 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 shadow-xl ${isSaved
+                                ? 'bg-primary text-on-primary shadow-primary/20 hover:brightness-110'
+                                : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface border border-outline-variant/30 hover:border-primary/50'
+                                }`}
                         >
                             <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isSaved ? "'FILL' 1" : "'FILL' 0" }}>
                                 bookmark
@@ -141,12 +162,14 @@ function DetailPage({ contentId, onNavigate }) {
                             <span className="px-3.5 py-1 rounded-full bg-surface-container-highest text-primary text-xs font-semibold border border-outline-variant/20">
                                 {item.genre}
                             </span>
-                            {item.is_trending ? (
-                                <span className="px-3 py-1 rounded-full bg-primary/20 text-primary border border-primary/40 text-xs font-bold flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-xs">local_fire_department</span>
-                                    <span>Trending</span>
-                                </span>
-                            ) : null}
+                            <a
+                                href="#disqus_thread"
+                                className="px-3.5 py-1 rounded-full bg-surface-container-highest text-on-surface-variant hover:text-primary text-xs font-semibold border border-outline-variant/20 flex items-center gap-1.5 transition-colors"
+                                title="Jump to comments"
+                            >
+                                <span className="material-symbols-outlined text-sm">chat_bubble</span>
+                                <span className="disqus-comment-count" data-disqus-identifier={`mcd_content_${item.content_id}`}>Comments</span>
+                            </a>
                         </div>
 
                         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
@@ -161,7 +184,7 @@ function DetailPage({ contentId, onNavigate }) {
                     {/* Overview / Synopsis */}
                     <div className="space-y-3 bg-surface-container/60 rounded-2xl p-6 border border-outline-variant/20 backdrop-blur-sm">
                         <h3 className="text-base font-bold uppercase tracking-wider text-primary font-['Manrope']">
-                            Archival Synopsis
+                            Synopsis
                         </h3>
                         <p className="text-on-surface-variant text-sm sm:text-base leading-relaxed whitespace-pre-line">
                             {item.summary}
@@ -230,16 +253,16 @@ function DetailPage({ contentId, onNavigate }) {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         {item.relations.map(rel => (
-                            <div 
+                            <div
                                 key={rel.content_id}
                                 onClick={() => onNavigate(`#/detail/${rel.content_id}`)}
                                 className="group bg-surface-container rounded-xl overflow-hidden border border-outline-variant/20 hover:border-primary/40 transition-all cursor-pointer shadow-lg hover:-translate-y-1"
                             >
                                 <div className="aspect-[16/9] w-full overflow-hidden bg-surface-container-highest">
-                                    <img 
-                                        src={rel.cover_image_url} 
-                                        alt={rel.title} 
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                                    <img
+                                        src={rel.cover_image_url}
+                                        alt={rel.title}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                     />
                                 </div>
                                 <div className="p-4 space-y-1.5">
@@ -271,16 +294,11 @@ function DetailPage({ contentId, onNavigate }) {
                     </p>
                 </div>
 
-                <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant/20 shadow-xl">
-                    <div id="disqus_thread" className="text-on-surface">
-                        <div className="p-8 text-center space-y-3 bg-surface-container-highest/40 rounded-xl border border-outline-variant/20">
-                            <span className="material-symbols-outlined text-4xl text-primary">forum</span>
-                            <h4 className="text-lg font-bold text-on-surface">Disqus Thread Initialized</h4>
-                            <p className="text-xs text-on-surface-variant max-w-md mx-auto">
-                                Isolated thread <code className="text-primary bg-surface-container px-2 py-0.5 rounded">mcd_content_{item.content_id}</code> is mounted. You can post reviews, lore discussions, and recommendations.
-                            </p>
-                        </div>
-                    </div>
+                <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant/20 shadow-xl min-h-[200px]">
+                    <div id="disqus_thread" className="text-on-surface"></div>
+                    <noscript>
+                        Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript" className="text-primary hover:underline">comments powered by Disqus.</a>
+                    </noscript>
                 </div>
             </section>
         </main>

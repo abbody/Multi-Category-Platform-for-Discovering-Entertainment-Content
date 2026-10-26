@@ -1,5 +1,5 @@
 /**
- * MCDCE Administrator Dashboard
+ * MCD Administrator Dashboard
  * Matches Screens "Admin Dashboard - Suggestions Queue" and "Admin Dashboard - Refined Queue"
  * Adheres strictly to Section 5 & Section 6 of MCDERule.md
  * Supports Direct Device Photo Uploads
@@ -46,6 +46,7 @@ function AdminDashboardPage({ onNavigate }) {
     const [newItemImagePreview, setNewItemImagePreview] = React.useState('');
 
     const [processing, setProcessing] = React.useState(false);
+    const [showImport, setShowImport] = React.useState(false);
     const directFileInputRef = React.useRef(null);
     const approveFileInputRef = React.useRef(null);
 
@@ -286,6 +287,18 @@ function AdminDashboardPage({ onNavigate }) {
 
                 <div className="flex gap-3">
                     <button 
+                        id="toggle-external-import"
+                        onClick={() => setShowImport(v => !v)}
+                        className={`px-5 py-2.5 rounded-full text-xs font-bold border transition-all active:scale-95 flex items-center gap-2 ${
+                            showImport
+                                ? 'bg-primary/20 text-primary border-primary/40'
+                                : 'bg-surface-container text-on-surface-variant border-outline-variant/30 hover:text-primary'
+                        }`}
+                    >
+                        <span className="material-symbols-outlined text-sm">sync</span>
+                        <span>Auto-Sync Catalog</span>
+                    </button>
+                    <button 
                         onClick={() => setActionModal('create_item')}
                         className="px-5 py-2.5 rounded-full bg-primary text-on-primary text-xs font-bold shadow-lg shadow-primary/20 hover:brightness-110 active:scale-95 transition-all flex items-center gap-2"
                     >
@@ -301,6 +314,9 @@ function AdminDashboardPage({ onNavigate }) {
                     </button>
                 </div>
             </div>
+
+            {/* External Import (AniList) */}
+            {showImport && <ExternalImportPanel onImported={() => loadData()} />}
 
             {/* Filter Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container/70 rounded-2xl p-4 border border-outline-variant/20 backdrop-blur-md">

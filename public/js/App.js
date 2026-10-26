@@ -1,5 +1,5 @@
 /**
- * MCDCE Root React Application
+ * MCD Root React Application
  * Client-side Router and Global State Coordinator
  */
 
@@ -11,6 +11,13 @@ function App() {
         const handleHashChange = () => {
             setCurrentRoute(window.location.hash || '#/');
             window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => {
+                if (window.DISQUSWIDGETS) {
+                    try {
+                        window.DISQUSWIDGETS.getCount({ reset: true });
+                    } catch (e) {}
+                }
+            }, 300);
         };
 
         window.addEventListener('hashchange', handleHashChange);

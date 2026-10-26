@@ -1,7 +1,8 @@
 <?php
 /**
  * Unified External Metadata Gateway (Admin only)
- * GET backend/api/search_external.php?service=tmdb|rawg|jikan|books&query=...
+ * GET backend/api/search_external.php?service=tmdb|rawg|jikan|books|anime|manga&query=...
+ *   anime / manga -> AniList GraphQL (https://graphql.anilist.co, no API key)
  *
  * Routes the search to the selected external API via cURL (keys stay server-side)
  * and normalizes every provider's payload into ONE schema-aligned shape:
@@ -144,12 +145,158 @@ function joinNames(array $list, int $limit = 4, string $sep = ' / '): string {
     return implode($sep, array_slice(array_unique($names), 0, $limit));
 }
 
+/**
+ * Franchise slug generator: strips subtitles, numbers and special characters
+ * into a lowercase slug, e.g. "Resident Evil 4: Remake" -> "resident-evil".
+ */
+function generateFranchiseKey(string $title): string {
+    $parts = preg_split('/(?::\s+|\s+[\-\x{2013}\x{2014}]\s+)/u', $title);   // drop subtitle
+    $main  = $parts[0] ?? $title;
+    $main  = preg_replace('/\b\d+(?:st|nd|rd|th)?\b|\d+/ui', ' ', $main);      // drop numbers / ordinals
+    $slug  = preg_replace('/[^a-z0-9]+/u', '-', mb_strtolower($main, 'UTF-8'));
+    $slug  = trim($slug, '-');
+    return $slug !== '' ? $slug : 'unknown';
+}
+
+/** POST a GraphQL query and return the decoded body, or abort with a JSON error. */
+function fetchGraphQL(string $url, string $query, array $variables, string $label): array {
+    $ch = curl_init($url);
+    $curlOpts = [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => json_encode(['query' => $query, 'variables' => $variables]),
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
+        CURLOPT_USERAGENT      => 'MCD-Discovery-Platform/1.0',
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_FOLLOWLOCATION => false,
+    ];
+
+    // Same CA-bundle discovery as fetchJson()
+    $knownCaPaths = [
+        ini_get('curl.cainfo'),
+        ini_get('openssl.cafile'),
+        'C:/wamp64/apps/phpmyadmin5.2.1/vendor/composer/ca-bundle/res/cacert.pem',
+        'C:/wamp64/bin/php/cacert.pem',
+    ];
+    $caFound = false;
+    foreach ($knownCaPaths as $p) {
+        if ($p && file_exists($p)) {
+            $curlOpts[CURLOPT_CAINFO] = $p;
+            $curlOpts[CURLOPT_SSL_VERIFYPEER] = true;
+            $caFound = true;
+            break;
+        }
+    }
+    if (!$caFound) {
+        $curlOpts[CURLOPT_SSL_VERIFYPEER] = false;
+    }
+
+    curl_setopt_array($ch, $curlOpts);
+    $body     = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr  = curl_error($ch);
+    curl_close($ch);
+
+    if ($body === false) {
+        sendResponse('error', null, "Could not reach {$label}: {$curlErr}", 502);
+    }
+    if ($httpCode === 429) {
+        sendResponse('error', null, "{$label} rate limit reached. Please wait a moment and retry.", 429);
+    }
+    $decoded = json_decode($body, true);
+    if ($httpCode !== 200 || !is_array($decoded) || !empty($decoded['errors'])) {
+        $msg = $decoded['errors'][0]['message'] ?? 'Request failed.';
+        sendResponse('error', null, "{$label} error ({$httpCode}): {$msg}", 502);
+    }
+    return $decoded;
+}
+
 // ---------------------------------------------------------------------------
 // Service routing
 // ---------------------------------------------------------------------------
 $results = [];
 
 switch ($service) {
+
+    // ------------------------ ANIME / MANGA (AniList) ---------------------
+    case 'anime':
+    case 'manga':
+        $categoryName = $service === 'anime' ? 'Anime' : 'Manga';
+        $gql = <<<'GQL'
+query ($search: String, $type: MediaType) {
+  Page(page: 1, perPage: 10) {
+    media(search: $search, type: $type) {
+      id
+      title { romaji english }
+      coverImage { large }
+      bannerImage
+      description
+      averageScore
+      genres
+      startDate { year month day }
+      episodes
+      chapters
+      volumes
+      studios(isMain: true) { nodes { name } }
+      staff(perPage: 3) { nodes { name { full } } }
+    }
+  }
+}
+GQL;
+        $json = fetchGraphQL('https://graphql.anilist.co', $gql, [
+            'search' => $query,
+            'type'   => $service === 'anime' ? 'ANIME' : 'MANGA',
+        ], 'AniList');
+
+        foreach ($json['data']['Page']['media'] ?? [] as $item) {
+            $title    = ($item['title']['english'] ?? '') ?: ($item['title']['romaji'] ?? '');
+            $poster   = $item['coverImage']['large'] ?? null;
+            $banner   = $item['bannerImage'] ?? null;
+            $synopsis = cleanText(strip_tags((string)($item['description'] ?? '')));
+            
+            $year  = $item['startDate']['year'] ?? null;
+            $month = $item['startDate']['month'] ?? 1;
+            $day   = $item['startDate']['day'] ?? 1;
+            $releaseDate = $year ? sprintf('%04d-%02d-%02d', $year, $month ?: 1, $day ?: 1) : '';
+
+            $rating = !empty($item['averageScore']) ? round((float)$item['averageScore'] / 10, 1) : 0.0;
+            $genres = !empty($item['genres']) ? implode(', ', array_slice($item['genres'], 0, 4)) : ($service === 'anime' ? 'Anime' : 'Manga');
+
+            $episodes = $item['episodes'] ?? null;
+            $vols = $item['volumes'] ?? null;
+            $chaps = $item['chapters'] ?? null;
+            if ($service === 'anime') {
+                $seasonVol = $episodes ? ($episodes > 26 ? ceil($episodes / 24) . " Seasons ({$episodes} Episodes)" : "1 Season ({$episodes} Episodes)") : "1 Season";
+            } else {
+                $seasonVol = $vols ? "{$vols} Volumes" : ($chaps ? "{$chaps} Chapters" : "1 Volume");
+            }
+
+            $studio = $item['studios']['nodes'][0]['name'] ?? ($service === 'anime' ? 'Anime Studio' : 'Manga Serialization');
+            $author = $item['staff']['nodes'][0]['name']['full'] ?? null;
+
+            $row = normalized([
+                'external_id'      => $item['id'] ?? '',
+                'title'            => $title,
+                'summary'          => $synopsis,
+                'release_date'     => $releaseDate,
+                'cover_image_url'  => $poster,
+                'banner_image_url' => $banner,
+                'rating'           => $rating,
+                'genre'            => $genres,
+                'seasons_volumes'  => $seasonVol,
+                'developer_author' => $author,
+                'publisher_studio' => $studio,
+            ]);
+            // Extra fields requested for anime/manga results
+            $row['category']      = $categoryName;
+            $row['poster_url']    = $poster;
+            $row['synopsis']      = $synopsis;
+            $row['release_year']  = $year ? (int)$year : null;
+            $row['franchise_key'] = generateFranchiseKey($title);
+            $results[] = $row;
+        }
+        break;
 
     // ------------------------------- MOVIES -------------------------------
     case 'tmdb':
@@ -288,7 +435,7 @@ switch ($service) {
         break;
 
     default:
-        sendResponse('error', null, 'Unsupported service. Use one of: tmdb, rawg, jikan, books.', 400);
+        sendResponse('error', null, 'Unsupported service. Use one of: tmdb, rawg, jikan, books, anime, manga.', 400);
 }
 
 // Drop rows without a usable title

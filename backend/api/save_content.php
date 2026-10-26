@@ -49,6 +49,7 @@ function safeImageUrl($url): ?string {
         'image.tmdb.org',               // TMDB
         'media.rawg.io',                // RAWG
         'cdn.myanimelist.net',          // Jikan / MAL
+        's4.anilist.co',                // AniList
         'books.google.com',             // Google Books
         'books.googleusercontent.com',
     ];

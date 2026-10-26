@@ -1,5 +1,5 @@
 /**
- * MCDCE Personal Library Page
+ * MCD Personal Library Page
  * Matches Screen "Empty Library State" & Populated Collection View
  */
 

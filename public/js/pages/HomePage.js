@@ -1,5 +1,5 @@
 /**
- * MCDCE Home Page
+ * MCD Home Page
  * Matches Screen "Updated Home Page with User Suggestions"
  */
 
@@ -10,25 +10,45 @@ function HomePage({ onNavigate }) {
     const [userSuggestions, setUserSuggestions] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
     const [recRefreshing, setRecRefreshing] = React.useState(false);
-    const [comments, setComments] = React.useState([
-        {
-            id: 1,
-            author: 'Alistair Vance',
-            role: 'Lead Archivist',
-            time: '2 hours ago',
-            avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-            text: 'The tonal layering in Elden Ring’s world-building continues to inspire cross-media adaptation standards. Highly recommend exploring Berserk alongside it.'
-        },
-        {
-            id: 2,
-            author: 'Lyra Shadowood',
-            role: 'Curator',
-            time: '5 hours ago',
-            avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
-            text: 'Lord of Mysteries volume 1 translation notes have been indexed. The Victorian steampunk atmosphere is unmatched in serialized web fiction.'
+
+    const initDisqus = () => {
+        // Embed Disqus using unique community thread configuration
+        const canonicalUrl = `${window.location.origin}${window.location.pathname}#/`;
+        window.disqus_config = function () {
+            this.page.url = canonicalUrl;
+            this.page.identifier = 'mcd_community_general';
+            this.page.title = 'MCD: Community Discussions';
+        };
+
+        if (window.DISQUS) {
+            try {
+                window.DISQUS.reset({
+                    reload: true,
+                    config: window.disqus_config
+                });
+                return;
+            } catch (e) {
+                console.log('Disqus reset error:', e);
+            }
         }
-    ]);
-    const [newComment, setNewComment] = React.useState('');
+
+        const disqusContainer = document.getElementById('disqus_thread');
+        if (disqusContainer) {
+            const existingScript = document.getElementById('disqus-embed-script');
+            if (existingScript) existingScript.remove();
+
+            const dsq = document.createElement('script');
+            dsq.id = 'disqus-embed-script';
+            dsq.type = 'text/javascript';
+            dsq.async = true;
+            dsq.src = 'https://mcd-2.disqus.com/embed.js';
+            dsq.setAttribute('data-timestamp', +new Date());
+            dsq.onerror = () => {
+                console.log('Disqus embed script failed or blocked by network.');
+            };
+            (document.head || document.body).appendChild(dsq);
+        }
+    };
 
     const loadData = async () => {
         setLoading(true);
@@ -41,7 +61,7 @@ function HomePage({ onNavigate }) {
 
             setTrendingItems(trendRes.data || []);
             setRecommendedItems(featRes.data || []);
-            
+
             // Format suggestions with submitter labels
             const formattedSuggs = (suggRes.data || []).map(s => ({
                 ...s,
@@ -69,28 +89,12 @@ function HomePage({ onNavigate }) {
 
     React.useEffect(() => {
         loadData();
+        initDisqus();
     }, [user, libraryCount]);
 
     const handleToggleBookmark = async (contentId) => {
         await toggleBookmark(contentId);
         handleRefreshRecommended();
-    };
-
-    const handleAddComment = (e) => {
-        e.preventDefault();
-        if (!newComment.trim()) return;
-
-        const commentObj = {
-            id: Date.now(),
-            author: 'You (Archivist Scholar)',
-            role: 'Member',
-            time: 'Just now',
-            avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=120&q=80',
-            text: newComment.trim()
-        };
-
-        setComments([commentObj, ...comments]);
-        setNewComment('');
     };
 
     return (
@@ -115,7 +119,7 @@ function HomePage({ onNavigate }) {
                             <p className="text-on-surface-variant text-sm mt-0.5">Highly anticipated media across the collection.</p>
                         </div>
                     </div>
-                    <button 
+                    <button
                         onClick={() => onNavigate('#/discover')}
                         className="text-primary text-sm font-semibold hover:underline decoration-2 underline-offset-4 flex items-center gap-1"
                     >
@@ -135,7 +139,7 @@ function HomePage({ onNavigate }) {
                         <span className="material-symbols-outlined text-4xl text-on-surface-variant/40">auto_stories</span>
                         <p className="text-sm font-bold text-on-surface">The Catalog is Awaiting Entries</p>
                         <p className="text-xs text-on-surface-variant max-w-md mx-auto">No published media items yet. As an administrator or community member, submit entries to populate the archive.</p>
-                        <button 
+                        <button
                             onClick={() => onNavigate('#/suggest')}
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/20 text-primary border border-primary/30 text-xs font-bold hover:bg-primary hover:text-on-primary transition-all"
                         >
@@ -146,10 +150,10 @@ function HomePage({ onNavigate }) {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {trendingItems.map(item => (
-                            <MediaCard 
+                            <MediaCard
                                 key={item.content_id}
-                                item={item} 
-                                onNavigate={onNavigate} 
+                                item={item}
+                                onNavigate={onNavigate}
                                 onToggleBookmark={handleToggleBookmark}
                                 isBookmarked={isBookmarked}
                             />
@@ -173,7 +177,7 @@ function HomePage({ onNavigate }) {
                                 )}
                             </div>
                             <p className="text-on-surface-variant text-sm mt-0.5">
-                                {user && libraryCount > 0 
+                                {user && libraryCount > 0
                                     ? "Tailored recommendations matching genres and media saved in your library."
                                     : "Curated selections based on your archive explorations. Save items to your library to personalize!"
                                 }
@@ -181,7 +185,7 @@ function HomePage({ onNavigate }) {
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button 
+                        <button
                             onClick={handleRefreshRecommended}
                             disabled={recRefreshing}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/20 text-on-surface-variant hover:text-primary text-xs font-semibold tracking-wide transition-all active:scale-95 disabled:opacity-50"
@@ -192,7 +196,7 @@ function HomePage({ onNavigate }) {
                             </span>
                             <span>Refresh</span>
                         </button>
-                        <button 
+                        <button
                             onClick={() => onNavigate('#/discover')}
                             className="text-primary text-sm font-semibold hover:underline decoration-2 underline-offset-4 ml-2"
                         >
@@ -208,10 +212,10 @@ function HomePage({ onNavigate }) {
                 ) : (
                     <div className={`grid grid-cols-1 md:grid-cols-3 gap-8 transition-opacity duration-300 ${recRefreshing ? 'opacity-40 scale-[0.99]' : 'opacity-100 scale-100'}`}>
                         {recommendedItems.map(item => (
-                            <MediaCard 
+                            <MediaCard
                                 key={item.content_id}
-                                item={item} 
-                                onNavigate={onNavigate} 
+                                item={item}
+                                onNavigate={onNavigate}
                                 onToggleBookmark={handleToggleBookmark}
                                 isBookmarked={isBookmarked}
                             />
@@ -226,11 +230,11 @@ function HomePage({ onNavigate }) {
                     <div className="flex items-center gap-4">
                         <div className="h-8 w-1 bg-primary rounded-full"></div>
                         <div>
-                            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background">Archivist Verified Submissions</h2>
-                            <p className="text-on-surface-variant text-sm mt-0.5">Media approved through community archivist verification.</p>
+                            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background"> Verified Submissions</h2>
+                            <p className="text-on-surface-variant text-sm mt-0.5">Media approved through community verification.</p>
                         </div>
                     </div>
-                    <button 
+                    <button
                         onClick={() => onNavigate('#/suggest')}
                         className="px-4 py-2 rounded-full bg-surface-container hover:bg-surface-bright border border-outline-variant/30 text-on-surface text-xs font-semibold flex items-center gap-2 transition-all"
                     >
@@ -248,18 +252,18 @@ function HomePage({ onNavigate }) {
                         {userSuggestions.map(sugg => {
                             const coverImg = sugg.cover_image_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80';
                             return (
-                                <div 
-                                    key={sugg.suggestion_id} 
+                                <div
+                                    key={sugg.suggestion_id}
                                     className="group bg-surface-container rounded-2xl overflow-hidden border border-outline-variant/20 hover:border-primary/40 transition-all duration-300 flex flex-col justify-between shadow-xl hover:-translate-y-1.5"
                                 >
                                     {/* Suggested Item Picture */}
-                                    <div 
+                                    <div
                                         className="aspect-[16/9] w-full overflow-hidden bg-surface-container-highest relative cursor-pointer"
                                         onClick={() => sugg.content_id && onNavigate(`#/detail/${sugg.content_id}`)}
                                     >
-                                        <img 
-                                            src={coverImg} 
-                                            alt={sugg.title} 
+                                        <img
+                                            src={coverImg}
+                                            alt={sugg.title}
                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                                             loading="lazy"
                                         />
@@ -279,7 +283,7 @@ function HomePage({ onNavigate }) {
                                     <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <h4 
+                                                <h4
                                                     onClick={() => sugg.content_id && onNavigate(`#/detail/${sugg.content_id}`)}
                                                     className="text-lg font-bold text-on-surface hover:text-primary transition-colors cursor-pointer line-clamp-1 font-['Manrope']"
                                                     title={sugg.title}
@@ -301,7 +305,7 @@ function HomePage({ onNavigate }) {
                                         <div className="pt-3 border-t border-outline-variant/15 flex items-center justify-between text-[11px] text-on-surface-variant/75">
                                             <span>Submitted by <strong className="text-on-surface">{sugg.submitter_name}</strong></span>
                                             {sugg.content_id && (
-                                                <button 
+                                                <button
                                                     onClick={() => onNavigate(`#/detail/${sugg.content_id}`)}
                                                     className="text-primary hover:underline font-semibold flex items-center gap-0.5 text-xs"
                                                 >
@@ -318,7 +322,7 @@ function HomePage({ onNavigate }) {
                 )}
             </section>
 
-            {/* Section 4: Community Discussions */}
+            {/* Section 4: Community Discussions (Disqus Thread) */}
             <section className="pt-12 border-t border-outline-variant/20 space-y-8">
                 <div className="max-w-4xl mx-auto space-y-8">
                     <div className="space-y-1">
@@ -326,58 +330,11 @@ function HomePage({ onNavigate }) {
                         <p className="text-on-surface-variant text-sm">Engage with fellow community members and archivists in the discussion.</p>
                     </div>
 
-                    {/* Post Comment Box */}
-                    <form onSubmit={handleAddComment} className="bg-surface-container rounded-2xl p-6 shadow-xl border border-outline-variant/20 space-y-4">
-                        <div className="flex gap-4">
-                            <div className="w-10 h-10 rounded-full bg-primary-container/30 flex items-center justify-center shrink-0 border border-primary/20">
-                                <span className="material-symbols-outlined text-primary">person</span>
-                            </div>
-                            <div className="flex-1 space-y-3">
-                                <textarea 
-                                    rows="3"
-                                    value={newComment}
-                                    onChange={(e) => setNewComment(e.target.value)}
-                                    placeholder="Share your discovery insights or notes..."
-                                    className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary/60 transition-all px-4 py-3 text-sm rounded-xl outline-none text-on-surface resize-none placeholder:text-on-surface-variant/40"
-                                />
-                                <div className="flex items-center justify-between">
-                                    <div className="flex gap-2 text-on-surface-variant">
-                                        <button type="button" className="p-2 hover:text-primary transition-colors rounded-lg hover:bg-primary/5">
-                                            <span className="material-symbols-outlined text-lg">image</span>
-                                        </button>
-                                        <button type="button" className="p-2 hover:text-primary transition-colors rounded-lg hover:bg-primary/5">
-                                            <span className="material-symbols-outlined text-lg">mood</span>
-                                        </button>
-                                    </div>
-                                    <button 
-                                        type="submit" 
-                                        disabled={!newComment.trim()}
-                                        className="px-6 py-2.5 bg-primary text-on-primary font-bold rounded-full text-sm shadow-lg shadow-primary/20 hover:brightness-110 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        Post Comment
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-
-                    {/* Sample Comments List */}
-                    <div className="space-y-6">
-                        {comments.map(c => (
-                            <div key={c.id} className="flex gap-4 p-4 rounded-xl bg-surface-container/60 border border-outline-variant/10">
-                                <img src={c.avatar} alt={c.author} className="w-10 h-10 rounded-full object-cover shrink-0 border border-outline-variant/30" />
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-bold text-sm text-on-surface">{c.author}</span>
-                                        <span className="text-[10px] px-2 py-0.5 rounded bg-surface-container-highest text-primary font-semibold">{c.role}</span>
-                                        <span className="text-xs text-on-surface-variant/60">&bull; {c.time}</span>
-                                    </div>
-                                    <p className="text-sm text-on-surface-variant leading-relaxed">
-                                        {c.text}
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
+                    <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant/20 shadow-xl min-h-[200px]">
+                        <div id="disqus_thread" className="text-on-surface"></div>
+                        <noscript>
+                            Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript" className="text-primary hover:underline">comments powered by Disqus.</a>
+                        </noscript>
                     </div>
                 </div>
             </section>

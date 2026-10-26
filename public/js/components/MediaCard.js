@@ -1,6 +1,6 @@
 /**
  * Media Card Component
- * MCDCE Media Card Architecture
+ * MCD Media Card Architecture
  */
 
 function MediaCard({ item, onNavigate, onToggleBookmark, isBookmarked }) {
@@ -29,9 +29,24 @@ function MediaCard({ item, onNavigate, onToggleBookmark, isBookmarked }) {
                         <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[10px] uppercase tracking-widest font-bold">
                             {item.category_name || item.genre || 'Media'}
                         </span>
-                        <div className="flex items-center gap-1 text-primary">
-                            <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                            <span className="text-sm font-semibold">{parseFloat(item.rating || 9.0).toFixed(1)}</span>
+                        <div className="flex items-center gap-3">
+                            <a
+                                href={`#/detail/${item.content_id}#disqus_thread`}
+                                data-disqus-identifier={`mcd_content_${item.content_id}`}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onNavigate(`#/detail/${item.content_id}`);
+                                }}
+                                className="flex items-center gap-1 text-xs text-on-surface-variant hover:text-primary transition-colors"
+                                title="View comments"
+                            >
+                                <span className="material-symbols-outlined text-xs">chat_bubble_outline</span>
+                                <span className="disqus-comment-count" data-disqus-identifier={`mcd_content_${item.content_id}`}>0 Comments</span>
+                            </a>
+                            <div className="flex items-center gap-1 text-primary">
+                                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                                <span className="text-sm font-semibold">{parseFloat(item.rating || 9.0).toFixed(1)}</span>
+                            </div>
                         </div>
                     </div>
 

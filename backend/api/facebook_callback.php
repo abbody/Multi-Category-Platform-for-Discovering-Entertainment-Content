@@ -28,8 +28,8 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
 // ---------------------------------------------------------------------------
 // Facebook OAuth Credentials & Configuration
 // ---------------------------------------------------------------------------
-$appId = '28517077664639882';
-$appSecret = '115b3a6314bdcad4c312b916f07b9a9d';
+$appId = '954281597409503';
+$appSecret = 'dd875e74a4389207abd31501cd580438';
 $redirectUri = 'http://localhost/FYP/backend/api/facebook_callback.php';
 
 // Allow overriding app secret from environment or api_keys.php if defined

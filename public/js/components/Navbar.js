@@ -1,5 +1,5 @@
 /**
- * MCDCE Navigation Bar
+ * MCD Navigation Bar
  * Matching TopAppBar specifications
  */
 
@@ -20,7 +20,7 @@ function Navbar({ currentPath, onNavigate }) {
                     <span className="material-symbols-outlined text-primary text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>
                         auto_stories
                     </span>
-                    <span>MCDCE</span>
+                    <span>MCD</span>
                 </button>
 
                 <nav className="hidden md:flex items-center gap-6">

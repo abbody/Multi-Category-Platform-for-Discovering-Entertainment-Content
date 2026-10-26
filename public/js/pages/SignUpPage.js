@@ -1,5 +1,5 @@
 /**
- * MCDCE Sign Up Page
+ * MCD Sign Up Page
  * Matches Screen "Sign Up Page"
  */
 
@@ -9,7 +9,6 @@ function SignUpPage({ onNavigate }) {
     const [email, setEmail] = React.useState('');
     const [password, setPassword] = React.useState('');
     const [confirmPassword, setConfirmPassword] = React.useState('');
-    const [termsAgreed, setTermsAgreed] = React.useState(true);
     const [loading, setLoading] = React.useState(false);
 
     const handleSubmit = async (e) => {
@@ -26,11 +25,6 @@ function SignUpPage({ onNavigate }) {
 
         if (password.length < 6) {
             showToast('Password must be at least 6 characters.', 'error');
-            return;
-        }
-
-        if (!termsAgreed) {
-            showToast('Please agree to the Archive terms of use.', 'error');
             return;
         }
 
@@ -145,19 +139,6 @@ function SignUpPage({ onNavigate }) {
                             placeholder="Confirm your password"
                             className="w-full bg-surface-container-highest border-b-2 border-outline-variant/40 focus:border-primary px-4 py-2.5 text-sm text-on-surface rounded-t-lg outline-none transition-all placeholder:text-on-surface-variant/30 focus:bg-surface-bright"
                         />
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                        <input 
-                            type="checkbox" 
-                            id="terms"
-                            checked={termsAgreed}
-                            onChange={(e) => setTermsAgreed(e.target.checked)}
-                            className="rounded bg-surface-container-highest border-outline-variant text-primary focus:ring-0"
-                        />
-                        <label htmlFor="terms" className="text-xs text-on-surface-variant">
-                            I agree to the <span className="text-primary hover:underline cursor-pointer">Archive Guidelines</span> and Privacy Policy
-                        </label>
                     </div>
 
                     <button

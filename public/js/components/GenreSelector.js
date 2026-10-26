@@ -3,20 +3,20 @@
  */
 
 window.GLOBAL_GENRES = [
-    // Universal & Popular Worldwide
-    'Action', 'Adventure', 'Dark Fantasy', 'High Fantasy', 'Sci-Fi', 'Cyberpunk', 
-    'Steampunk', 'Mystery', 'Psychological', 'Thriller', 'Crime', 'Horror', 
-    'Gothic Horror', 'Romance', 'Comedy', 'Drama', 'Slice of Life', 'Supernatural', 
-    'Post-Apocalyptic', 'Historical', 'Space Opera', 'Martial Arts', 'Superhero', 
-    'Mythology', 'Dystopian', 'Neo-Noir',
-    
-    // Gaming & Interactive
-    'Action RPG', 'Soulslike', 'Metroidvania', 'Indie', 'Open World', 'Survival', 
-    'Turn-Based RPG', 'Roguelike', 'Strategy / Tactical', 'Stealth', 'MMORPG',
-    
-    // Anime, Manga & Novels
-    'Anime', 'Manga', 'Mecha', 'Isekai', 'Shonen', 'Seinen', 'Shojo', 'Josei', 
-    'Urban Fantasy', 'Hard Sci-Fi', 'Cultivation / Xianxia', 'Light Novel'
+    // Universal & High-Frequency Worldwide Genres
+    'Action', 'Fantasy', 'Drama', 'Adventure', 'Comedy', 'Romance', 'Sci-Fi', 
+    'Mystery', 'Thriller', 'Horror', 'Supernatural', 'Psychological', 'Crime', 
+    'History', 'War',
+
+    // Anime & Manga Specific
+    'Slice of Life', 'Animation', 'Mecha', 'Sports', 'Music', 'Ecchi', 'Mahou Shoujo',
+
+    // Video Games Specific
+    'RPG', 'Shooter', 'Strategy', 'Indie', 'Arcade', 'Simulation', 
+    'Platformer', 'Racing', 'Fighting', 'Puzzle', 'Casual', 'Massively Multiplayer',
+
+    // Novels & Literature Specific
+    'Fiction', 'Literature', 'Comics & Graphic Novels', 'Biography & Autobiography', 'Family'
 ];
 
 function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", required = false }) {

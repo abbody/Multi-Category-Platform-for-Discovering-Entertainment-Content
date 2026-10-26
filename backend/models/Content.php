@@ -48,11 +48,8 @@ class Content {
         }
 
         if (!empty($filters['query'])) {
-            $sql .= " AND (LOWER(c.title) LIKE LOWER(?) OR LOWER(c.summary) LIKE LOWER(?) OR LOWER(c.genre) LIKE LOWER(?))";
-            $queryParam = '%' . $filters['query'] . '%';
-            $params[] = $queryParam;
-            $params[] = $queryParam;
-            $params[] = $queryParam;
+            $sql .= " AND LOWER(c.title) LIKE LOWER(?)";
+            $params[] = '%' . $filters['query'] . '%';
         }
 
         if (!empty($filters['trending'])) {
@@ -280,6 +277,47 @@ class Content {
         $pdo = DB::getConnection();
         $stmt = $pdo->query("SELECT * FROM Category ORDER BY category_id ASC");
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Get distinct, cleaned genres from imported content catalog.
+     * Optionally filtered by category name.
+     */
+    public static function getDistinctGenres(string $categoryName = ''): array {
+        $pdo = DB::getConnection();
+        $sql = "SELECT c.genre FROM Content c";
+        $params = [];
+        if ($categoryName !== '' && strtolower($categoryName) !== 'all') {
+            $sql .= " JOIN Category cat ON c.category_id = cat.category_id WHERE LOWER(cat.category_name) = LOWER(?) AND c.genre IS NOT NULL AND c.genre != ''";
+            $params[] = $categoryName;
+        } else {
+            $sql .= " WHERE c.genre IS NOT NULL AND c.genre != ''";
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        $counts = [];
+        $ignored = [
+            'video game', 'movie', 'novel', 'manga', 'anime', 'cinema', 
+            'book industries and trade', 'advertising', 'bibliography', 
+            'social science', 'language arts & disciplines', 'libraries', 
+            'reference', 'political science', 'juvenile nonfiction', 'business & economics',
+            'hentai', 'literary criticism', 'performing arts', 'english'
+        ];
+
+        foreach ($rows as $genreStr) {
+            foreach (preg_split('/[,;\/|]+/', (string)$genreStr) as $t) {
+                $c = trim($t);
+                $c = preg_replace('/\s+/', ' ', $c);
+                if ($c === '' || mb_strlen($c) < 2 || in_array(strtolower($c), $ignored, true)) continue;
+                $counts[$c] = ($counts[$c] ?? 0) + 1;
+            }
+        }
+
+        arsort($counts);
+        return array_keys(array_slice($counts, 0, 50));
     }
 }
 

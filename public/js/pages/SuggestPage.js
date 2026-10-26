@@ -1,5 +1,5 @@
 /**
- * MCDCE Submit Suggestion Page
+ * MCD Submit Suggestion Page
  * Matches Screen "Submit Suggestion"
  * Supports Direct Device Photo Upload with Instant Live Preview,
  * Multi-Genre Selection, Author/Developer, Publisher/Studio, and Rating.

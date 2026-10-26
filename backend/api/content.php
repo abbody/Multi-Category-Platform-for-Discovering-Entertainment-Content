@@ -1,9 +1,15 @@
 <?php
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../models/Content.php';
+require_once __DIR__ . '/../models/AutoCatalogSync.php';
 
 $action = $_GET['action'] ?? 'list';
 $id = !empty($_GET['id']) ? (int)$_GET['id'] : null;
+
+// Lightweight daily heartbeat: keeps MCD fresh every single day
+if ($action === 'trending' || $action === 'categories') {
+    @AutoCatalogSync::checkAndRunDailySyncIfNeeded();
+}
 
 switch ($action) {
     case 'detail':
@@ -20,6 +26,12 @@ switch ($action) {
     case 'categories':
         $categories = Content::getCategories();
         sendResponse('success', $categories, 'Categories loaded.');
+        break;
+
+    case 'genres':
+        $categoryName = trim($_GET['category'] ?? '');
+        $genres = Content::getDistinctGenres($categoryName);
+        sendResponse('success', $genres, 'Genres loaded.');
         break;
 
     case 'trending':
