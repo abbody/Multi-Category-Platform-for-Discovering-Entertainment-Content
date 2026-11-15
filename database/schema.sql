@@ -41,8 +41,10 @@ CREATE TABLE IF NOT EXISTS `Content` (
     `publisher_studio` VARCHAR(150) NULL,
     `is_trending` TINYINT(1) DEFAULT 0,
     `is_featured` TINYINT(1) DEFAULT 0,
+    `franchise_key` VARCHAR(100) NULL,               -- AI-resolved shared IP slug (e.g. 'resident-evil')
     `created_by` INT NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_content_franchise_key` (`franchise_key`),
     CONSTRAINT `fk_content_category` FOREIGN KEY (`category_id`) REFERENCES `Category` (`category_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT `fk_content_user` FOREIGN KEY (`created_by`) REFERENCES `User` (`user_id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -112,6 +114,6 @@ ON DUPLICATE KEY UPDATE `category_name` = VALUES(`category_name`);
 -- Email: Dev@gmail.com
 -- Password: password_hash of 123456 (or direct 123456 plain text)
 INSERT INTO `User` (`user_id`, `email`, `display_name`, `password_hash`, `role`, `created_at`) VALUES
-(1, 'Dev@gmail.com', 'Archivist Prime', '$2y$10$w09ZkGZJ8vN16Uqy7PzSve52hT1t091hF32v3x6yUvY95H8k0xTxe', 'Admin', '2026-01-01 00:00:00')
-ON DUPLICATE KEY UPDATE `email` = VALUES(`email`), `role` = VALUES(`role`);
+(1, 'Dev@gmail.com', 'Admin', '$2y$10$w09ZkGZJ8vN16Uqy7PzSve52hT1t091hF32v3x6yUvY95H8k0xTxe', 'Admin', '2026-01-01 00:00:00')
+ON DUPLICATE KEY UPDATE `email` = VALUES(`email`), `role` = VALUES(`role`), `display_name` = VALUES(`display_name`);
 

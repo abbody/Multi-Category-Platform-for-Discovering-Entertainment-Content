@@ -90,6 +90,7 @@ class DB {
                 publisher_studio TEXT,
                 is_trending INTEGER DEFAULT 0,
                 is_featured INTEGER DEFAULT 0,
+                franchise_key TEXT,
                 created_by INTEGER NOT NULL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (category_id) REFERENCES Category (category_id),
@@ -154,7 +155,7 @@ class DB {
         $userPass = password_hash('User@123', PASSWORD_BCRYPT);
 
         $stmt = $pdo->prepare("INSERT OR IGNORE INTO User (user_id, email, display_name, password_hash, role) VALUES 
-            (1, 'admin@mcd.local', 'Archivist Prime', ?, 'Admin'),
+            (1, 'admin@mcd.local', 'Admin', ?, 'Admin'),
             (2, 'user@mcd.local', 'Elias Thorne', ?, 'User'),
             (3, 'sarah@mcd.local', 'Sarah Vane', ?, 'User'),
             (4, 'marcus@mcd.local', 'Marcus Chen', ?, 'User')");

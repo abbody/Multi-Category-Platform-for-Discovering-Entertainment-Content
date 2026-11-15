@@ -114,7 +114,7 @@ function Navbar({ currentPath, onNavigate }) {
                                         className="w-full text-left px-3 py-2 rounded-lg hover:bg-surface-bright text-amber-200 flex items-center gap-2 transition-colors"
                                     >
                                         <span className="material-symbols-outlined text-sm">dashboard_customize</span>
-                                        <span>Archivist Admin Hub</span>
+                                        <span>Admin Hub</span>
                                     </button>
                                 )}
                                 <div className="border-t border-outline-variant/20 my-1"></div>

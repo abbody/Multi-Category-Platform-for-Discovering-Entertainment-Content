@@ -10,6 +10,25 @@ function DetailPage({ contentId, onNavigate }) {
     const [loading, setLoading] = React.useState(true);
     const [error, setError] = React.useState(null);
 
+    const carouselTrackRef = React.useRef(null);
+    const [canScrollLeft, setCanScrollLeft] = React.useState(false);
+    const [canScrollRight, setCanScrollRight] = React.useState(true);
+
+    const updateScrollButtons = () => {
+        const el = carouselTrackRef.current;
+        if (!el) return;
+        setCanScrollLeft(el.scrollLeft > 5);
+        setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 5);
+    };
+
+    const handleCarouselScroll = (direction) => {
+        const el = carouselTrackRef.current;
+        if (!el) return;
+        const cardWidth = el.firstElementChild ? el.firstElementChild.offsetWidth + 20 : 220;
+        const scrollDist = cardWidth * 3;
+        el.scrollBy({ left: direction === 'left' ? -scrollDist : scrollDist, behavior: 'smooth' });
+    };
+
     const loadDetail = async () => {
         setLoading(true);
         setError(null);
@@ -75,7 +94,7 @@ function DetailPage({ contentId, onNavigate }) {
             if (window.DISQUSWIDGETS) {
                 try {
                     window.DISQUSWIDGETS.getCount({ reset: true });
-                } catch (e) {}
+                } catch (e) { }
             }
         }
     }, [loading, item?.content_id]);
@@ -162,14 +181,6 @@ function DetailPage({ contentId, onNavigate }) {
                             <span className="px-3.5 py-1 rounded-full bg-surface-container-highest text-primary text-xs font-semibold border border-outline-variant/20">
                                 {item.genre}
                             </span>
-                            <a
-                                href="#disqus_thread"
-                                className="px-3.5 py-1 rounded-full bg-surface-container-highest text-on-surface-variant hover:text-primary text-xs font-semibold border border-outline-variant/20 flex items-center gap-1.5 transition-colors"
-                                title="Jump to comments"
-                            >
-                                <span className="material-symbols-outlined text-sm">chat_bubble</span>
-                                <span className="disqus-comment-count" data-disqus-identifier={`mcd_content_${item.content_id}`}>Comments</span>
-                            </a>
                         </div>
 
                         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
@@ -177,7 +188,7 @@ function DetailPage({ contentId, onNavigate }) {
                         </h1>
 
                         <p className="text-xs text-on-surface-variant/80">
-                            Archived by <span className="text-primary font-semibold">{item.creator_name || 'Archivist Staff'}</span> &bull; Released on {item.release_date}
+                            Released on {item.release_date}
                         </p>
                     </div>
 
@@ -280,13 +291,89 @@ function DetailPage({ contentId, onNavigate }) {
                 </section>
             )}
 
+            {/* AI Franchise Links: same franchise_key, other categories */}
+            <section id="related-media" className="space-y-4 pt-8 border-t border-outline-variant/20">
+                <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="h-7 w-1 bg-primary rounded-full"></div>
+                        <h3 className="text-2xl font-bold text-on-surface font-['Manrope'] tracking-tight">
+                            Related Content
+                        </h3>
+                    </div>
+
+                    {item.franchise_related && item.franchise_related.length > 0 && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => handleCarouselScroll('left')}
+                                disabled={!canScrollLeft}
+                                aria-label="Previous related media"
+                                className="w-9 h-9 rounded-full bg-surface-container border border-outline-variant/30 text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary flex items-center justify-center transition-all shadow-sm active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
+                            >
+                                <span className="material-symbols-outlined text-xl">chevron_left</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleCarouselScroll('right')}
+                                disabled={!canScrollRight}
+                                aria-label="Next related media"
+                                className="w-9 h-9 rounded-full bg-surface-container border border-outline-variant/30 text-on-surface hover:bg-primary hover:text-on-primary hover:border-primary flex items-center justify-center transition-all shadow-sm active:scale-90 disabled:opacity-30 disabled:pointer-events-none"
+                            >
+                                <span className="material-symbols-outlined text-xl">chevron_right</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {item.franchise_related && item.franchise_related.length > 0 ? (
+                    <div className="relative">
+                        <div
+                            ref={carouselTrackRef}
+                            onScroll={updateScrollButtons}
+                            className="flex gap-5 overflow-x-auto scroll-smooth py-3 px-1 snap-x snap-mandatory focus:outline-none"
+                            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                        >
+                            {item.franchise_related.map(rel => (
+                                <div
+                                    key={rel.content_id}
+                                    onClick={() => onNavigate(`#/detail/${rel.content_id}`)}
+                                    className="group flex-none w-44 sm:w-52 snap-start bg-surface-container rounded-xl overflow-hidden border border-outline-variant/20 hover:border-primary/50 hover:shadow-xl transition-all cursor-pointer hover:-translate-y-1"
+                                >
+                                    <div className="aspect-[2/3] w-full overflow-hidden bg-surface-container-highest relative">
+                                        <img
+                                            src={rel.cover_image_url}
+                                            alt={rel.title}
+                                            loading="lazy"
+                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                        />
+                                        <span className="absolute top-2.5 left-2.5 text-[10px] px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-extrabold uppercase tracking-wider shadow-md">
+                                            {rel.category_name}
+                                        </span>
+                                    </div>
+                                    <div className="p-3.5 space-y-1">
+                                        <h4 className="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2 leading-tight" title={rel.title}>
+                                            {rel.title}
+                                        </h4>
+                                        <p className="text-[11px] text-on-surface-variant truncate">{rel.genre}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ) : (
+                    <div className="p-6 rounded-xl bg-surface-container/60 border border-outline-variant/20 text-center text-xs text-on-surface-variant">
+                        No cross-category adaptations found for this title yet.
+                    </div>
+                )}
+            </section>
+
             {/* Disqus Discussion Thread (Isolated by content_id) */}
             <section className="space-y-6 pt-10 border-t border-outline-variant/20">
                 <div className="space-y-1">
                     <div className="flex items-center gap-3">
                         <div className="h-7 w-1 bg-primary rounded-full"></div>
                         <h3 className="text-2xl font-bold text-on-surface font-['Manrope']">
-                            Archival Discussion Thread
+                            Community Discussions
                         </h3>
                     </div>
                     <p className="text-xs text-on-surface-variant">

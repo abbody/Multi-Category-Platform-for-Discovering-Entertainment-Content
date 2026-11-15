@@ -85,17 +85,23 @@ function App() {
             {/* Global Toast Notification */}
             {toast && (
                 <div className="fixed bottom-6 right-6 z-50 animate-bounce">
-                    <div className={`px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center gap-3 text-sm font-semibold ${
+                    <div className={`toast-notification px-5 py-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center gap-3 text-sm font-semibold transition-all ${
                         toast.type === 'error'
-                            ? 'bg-red-950/90 border-red-500/40 text-red-200'
+                            ? 'toast-error bg-white/95 border-red-400 text-[#111111]'
                             : toast.type === 'info'
-                            ? 'bg-blue-950/90 border-blue-500/40 text-blue-200'
-                            : 'bg-surface-container-high/90 border-primary/40 text-primary'
+                            ? 'toast-info bg-white/95 border-[#00E676] text-[#111111]'
+                            : 'toast-success bg-white/95 border-[#00E676] text-[#111111]'
                     }`}>
-                        <span className="material-symbols-outlined text-lg">
-                            {toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'check_circle'}
-                        </span>
-                        <span>{toast.message}</span>
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                            toast.type === 'error' 
+                                ? 'bg-red-50 text-red-500' 
+                                : 'bg-[#E8F5E9] text-[#00C853]'
+                        }`}>
+                            <span className="material-symbols-outlined text-lg">
+                                {toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'check_circle'}
+                            </span>
+                        </div>
+                        <span className="text-[#111111]">{toast.message}</span>
                     </div>
                 </div>
             )}

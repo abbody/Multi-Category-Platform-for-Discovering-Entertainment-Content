@@ -87,7 +87,7 @@ function SignUpPage({ onNavigate }) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1">
                         <label className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                            Archivist Display Name
+                            Display Name
                         </label>
                         <input 
                             type="text"

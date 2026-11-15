@@ -90,8 +90,8 @@ class AutoCatalogSync {
     // ANIME SYNC (AniList GraphQL)
     // -----------------------------------------------------------------------
     public static function syncAnime(int $limit = 100, string $mode = 'latest'): array {
-        $isUnlimited = ($limit <= 0 || $limit >= 9999);
-        $effectiveLimit = $isUnlimited ? 500 : $limit; // Generous ceiling for unlimited
+        $targetAdded = ($limit > 0 && $limit < 9999) ? min($limit, 50) : 25;
+        $maxPages = 25;
 
         $sortClause = ($mode === 'latest')
             ? '[TRENDING_DESC]'
@@ -126,15 +126,17 @@ GQL;
         $details = [];
         $page = 1;
         $pageSize = 50;
-        $consecutiveDuplicates = 0;
+        $emptyPages = 0;
 
-        while ($added + $skipped < $effectiveLimit) {
-            $perPage = min($pageSize, $effectiveLimit - ($added + $skipped));
-            $res = self::postGraphQL('https://graphql.anilist.co', $query, ['page' => $page, 'perPage' => $perPage]);
+        while ($added < $targetAdded && $page <= $maxPages) {
+            $res = self::postGraphQL('https://graphql.anilist.co', $query, ['page' => $page, 'perPage' => $pageSize]);
             $items = $res['data']['Page']['media'] ?? [];
             if (empty($items)) break;
 
+            $pageAdded = 0;
             foreach ($items as $m) {
+                if ($added >= $targetAdded) break 2;
+
                 $title = cleanAutoText($m['title']['english'] ?? '') ?: cleanAutoText($m['title']['romaji'] ?? '');
                 if ($title === '') continue;
 
@@ -169,17 +171,18 @@ GQL;
 
                 if ($inserted) {
                     $added++;
+                    $pageAdded++;
                     $details[] = $title;
-                    $consecutiveDuplicates = 0;
                 } else {
                     $skipped++;
-                    $consecutiveDuplicates++;
                 }
+            }
 
-                // In unlimited mode, if we encounter 25 consecutive duplicates in latest mode, we are fully up to date!
-                if ($isUnlimited && $mode === 'latest' && $consecutiveDuplicates >= 25) {
-                    break 2;
-                }
+            if ($pageAdded === 0) {
+                $emptyPages++;
+                if ($emptyPages >= 8) break;
+            } else {
+                $emptyPages = 0;
             }
 
             if (empty($res['data']['Page']['pageInfo']['hasNextPage'])) break;
@@ -193,8 +196,8 @@ GQL;
     // MANGA SYNC (AniList GraphQL)
     // -----------------------------------------------------------------------
     public static function syncManga(int $limit = 100, string $mode = 'latest'): array {
-        $isUnlimited = ($limit <= 0 || $limit >= 9999);
-        $effectiveLimit = $isUnlimited ? 500 : $limit;
+        $targetAdded = ($limit > 0 && $limit < 9999) ? min($limit, 50) : 25;
+        $maxPages = 25;
 
         $sortClause = ($mode === 'latest')
             ? '[TRENDING_DESC, UPDATED_AT_DESC]'
@@ -225,15 +228,17 @@ GQL;
         $details = [];
         $page = 1;
         $pageSize = 50;
-        $consecutiveDuplicates = 0;
+        $emptyPages = 0;
 
-        while ($added + $skipped < $effectiveLimit) {
-            $perPage = min($pageSize, $effectiveLimit - ($added + $skipped));
-            $res = self::postGraphQL('https://graphql.anilist.co', $query, ['page' => $page, 'perPage' => $perPage]);
+        while ($added < $targetAdded && $page <= $maxPages) {
+            $res = self::postGraphQL('https://graphql.anilist.co', $query, ['page' => $page, 'perPage' => $pageSize]);
             $items = $res['data']['Page']['media'] ?? [];
             if (empty($items)) break;
 
+            $pageAdded = 0;
             foreach ($items as $m) {
+                if ($added >= $targetAdded) break 2;
+
                 $title = cleanAutoText($m['title']['english'] ?? '') ?: cleanAutoText($m['title']['romaji'] ?? '');
                 if ($title === '') continue;
 
@@ -268,16 +273,18 @@ GQL;
 
                 if ($inserted) {
                     $added++;
+                    $pageAdded++;
                     $details[] = $title;
-                    $consecutiveDuplicates = 0;
                 } else {
                     $skipped++;
-                    $consecutiveDuplicates++;
                 }
+            }
 
-                if ($isUnlimited && $mode === 'latest' && $consecutiveDuplicates >= 25) {
-                    break 2;
-                }
+            if ($pageAdded === 0) {
+                $emptyPages++;
+                if ($emptyPages >= 8) break;
+            } else {
+                $emptyPages = 0;
             }
 
             if (empty($res['data']['Page']['pageInfo']['hasNextPage'])) break;
@@ -296,68 +303,77 @@ GQL;
             return ['service' => 'TMDB', 'category' => 'Movie', 'error' => 'API key missing', 'added' => 0, 'skipped' => 0];
         }
 
-        $isUnlimited = ($limit <= 0 || $limit >= 9999);
-        $effectiveLimit = $isUnlimited ? 500 : $limit;
-
+        $targetAdded = ($limit > 0 && $limit < 9999) ? min($limit, 50) : 25;
         $added = 0;
         $skipped = 0;
         $details = [];
-        $page = 1;
-        $consecutiveDuplicates = 0;
 
-        while ($added + $skipped < $effectiveLimit) {
-            // 'latest' queries Now Playing cinema releases; 'popular' queries top popular
-            $endpoint = ($mode === 'latest') ? 'movie/now_playing' : 'movie/popular';
-            $url = "https://api.themoviedb.org/3/{$endpoint}?api_key={$key}&language=en-US&page={$page}";
-            $data = self::fetchUrlJson($url);
-            $items = $data['results'] ?? [];
-            if (empty($items)) break;
+        // Cycle through endpoints to guarantee fresh content
+        $endpoints = ($mode === 'latest')
+            ? ['movie/now_playing', 'movie/popular', 'movie/top_rated']
+            : ['movie/popular', 'movie/top_rated'];
 
-            foreach ($items as $m) {
-                if ($added + $skipped >= $effectiveLimit) break 2;
+        foreach ($endpoints as $endpoint) {
+            if ($added >= $targetAdded) break;
+            $page = 1;
+            $maxPages = 20;
+            $emptyPages = 0;
 
-                $title = cleanAutoText($m['title'] ?? '');
-                if ($title === '') continue;
+            while ($added < $targetAdded && $page <= $maxPages) {
+                $url = "https://api.themoviedb.org/3/{$endpoint}?api_key={$key}&language=en-US&page={$page}";
+                $data = self::fetchUrlJson($url);
+                $items = $data['results'] ?? [];
+                if (empty($items)) break;
 
-                $poster = !empty($m['poster_path']) ? "https://image.tmdb.org/t/p/w500" . $m['poster_path'] : null;
-                $banner = !empty($m['backdrop_path']) ? "https://image.tmdb.org/t/p/w1280" . $m['backdrop_path'] : null;
-                $releaseDate = !empty($m['release_date']) ? $m['release_date'] : date('Y-m-d');
-                $rating = !empty($m['vote_average']) ? round((float)$m['vote_average'], 1) : 7.5;
+                $pageAdded = 0;
+                foreach ($items as $m) {
+                    if ($added >= $targetAdded) break 2;
 
-                $inserted = self::insertIfMissing([
-                    'title'            => $title,
-                    'category_id'      => self::CAT_MOVIE,
-                    'genre'            => 'Cinema, Action, Drama',
-                    'summary'          => cleanAutoText($m['overview'] ?? 'An acclaimed theatrical movie release.'),
-                    'rating'           => $rating,
-                    'release_date'     => $releaseDate,
-                    'seasons_volumes'  => 'Feature Film',
-                    'cover_image_url'  => $poster,
-                    'banner_image_url' => $banner,
-                    'developer_author' => 'Cinematic Director',
-                    'publisher_studio' => 'Theatrical Studio Release',
-                    'is_trending'      => 1,
-                    'is_featured'      => 1,
-                    'created_by'       => 1
-                ]);
+                    $title = cleanAutoText($m['title'] ?? '');
+                    if ($title === '') continue;
 
-                if ($inserted) {
-                    $added++;
-                    $details[] = $title;
-                    $consecutiveDuplicates = 0;
+                    $poster = !empty($m['poster_path']) ? "https://image.tmdb.org/t/p/w500" . $m['poster_path'] : null;
+                    $banner = !empty($m['backdrop_path']) ? "https://image.tmdb.org/t/p/w1280" . $m['backdrop_path'] : null;
+                    $releaseDate = !empty($m['release_date']) ? $m['release_date'] : date('Y-m-d');
+                    $rating = !empty($m['vote_average']) ? round((float)$m['vote_average'], 1) : 7.5;
+
+                    $inserted = self::insertIfMissing([
+                        'title'            => $title,
+                        'category_id'      => self::CAT_MOVIE,
+                        'genre'            => 'Cinema, Action, Drama',
+                        'summary'          => cleanAutoText($m['overview'] ?? 'An acclaimed theatrical movie release.'),
+                        'rating'           => $rating,
+                        'release_date'     => $releaseDate,
+                        'seasons_volumes'  => 'Feature Film',
+                        'cover_image_url'  => $poster,
+                        'banner_image_url' => $banner,
+                        'developer_author' => 'Cinematic Director',
+                        'publisher_studio' => 'Theatrical Studio Release',
+                        'is_trending'      => 1,
+                        'is_featured'      => 1,
+                        'created_by'       => 1
+                    ]);
+
+                    if ($inserted) {
+                        $added++;
+                        $pageAdded++;
+                        $details[] = $title;
+                    } else {
+                        $skipped++;
+                    }
+                }
+
+                if ($pageAdded === 0) {
+                    $emptyPages++;
+                    if ($emptyPages >= 6) break;
                 } else {
-                    $skipped++;
-                    $consecutiveDuplicates++;
+                    $emptyPages = 0;
                 }
 
-                if ($isUnlimited && $mode === 'latest' && $consecutiveDuplicates >= 20) {
-                    break 2;
-                }
+                $totalPages = $data['total_pages'] ?? 1;
+                if ($page >= $totalPages) break;
+                $page++;
             }
-
-            $totalPages = $data['total_pages'] ?? 1;
-            if ($page >= $totalPages) break;
-            $page++;
         }
 
         return ['service' => 'TMDB', 'category' => 'Movie', 'mode' => $mode, 'added' => $added, 'skipped' => $skipped, 'items' => $details];
@@ -372,67 +388,76 @@ GQL;
             return ['service' => 'RAWG', 'category' => 'Video Game', 'error' => 'API key missing', 'added' => 0, 'skipped' => 0];
         }
 
-        $isUnlimited = ($limit <= 0 || $limit >= 9999);
-        $effectiveLimit = $isUnlimited ? 500 : $limit;
-
+        $targetAdded = ($limit > 0 && $limit < 9999) ? min($limit, 50) : 25;
         $added = 0;
         $skipped = 0;
         $details = [];
-        $page = 1;
+
+        $orderings = ($mode === 'latest')
+            ? ['-released', '-rating', '-added']
+            : ['-rating', '-added', '-released'];
+
         $pageSize = 40;
-        $consecutiveDuplicates = 0;
 
-        // 'latest' orders by newly released; 'popular' orders by rating
-        $ordering = ($mode === 'latest') ? '-released' : '-rating';
+        foreach ($orderings as $ordering) {
+            if ($added >= $targetAdded) break;
+            $page = 1;
+            $maxPages = 20;
+            $emptyPages = 0;
 
-        while ($added + $skipped < $effectiveLimit) {
-            $currentSize = min($pageSize, $effectiveLimit - ($added + $skipped));
-            $url = "https://api.rawg.io/api/games?key={$key}&ordering={$ordering}&page_size={$currentSize}&page={$page}";
-            $data = self::fetchUrlJson($url);
-            $items = $data['results'] ?? [];
-            if (empty($items)) break;
+            while ($added < $targetAdded && $page <= $maxPages) {
+                $url = "https://api.rawg.io/api/games?key={$key}&ordering={$ordering}&page_size={$pageSize}&page={$page}";
+                $data = self::fetchUrlJson($url);
+                $items = $data['results'] ?? [];
+                if (empty($items)) break;
 
-            foreach ($items as $g) {
-                $title = cleanAutoText($g['name'] ?? '');
-                if ($title === '') continue;
+                $pageAdded = 0;
+                foreach ($items as $g) {
+                    if ($added >= $targetAdded) break 2;
 
-                $genres = !empty($g['genres']) ? implode(', ', array_column($g['genres'], 'name')) : 'Video Game';
-                $rating = !empty($g['rating']) ? round((float)$g['rating'] * 2, 1) : 7.8;
-                $released = !empty($g['released']) ? $g['released'] : date('Y-m-d');
+                    $title = cleanAutoText($g['name'] ?? '');
+                    if ($title === '') continue;
 
-                $inserted = self::insertIfMissing([
-                    'title'            => $title,
-                    'category_id'      => self::CAT_VIDEO_GAME,
-                    'genre'            => $genres,
-                    'summary'          => "An interactive video game experience featuring responsive mechanics and immersive storytelling.",
-                    'rating'           => $rating,
-                    'release_date'     => $released,
-                    'seasons_volumes'  => 'Standard Edition',
-                    'cover_image_url'  => $g['background_image'] ?? null,
-                    'banner_image_url' => $g['background_image'] ?? null,
-                    'developer_author' => 'Game Studio',
-                    'publisher_studio' => 'Game Publisher',
-                    'is_trending'      => 1,
-                    'is_featured'      => 1,
-                    'created_by'       => 1
-                ]);
+                    $genres = !empty($g['genres']) ? implode(', ', array_column($g['genres'], 'name')) : 'Video Game';
+                    $rating = !empty($g['rating']) ? round((float)$g['rating'] * 2, 1) : 7.8;
+                    $released = !empty($g['released']) ? $g['released'] : date('Y-m-d');
 
-                if ($inserted) {
-                    $added++;
-                    $details[] = $title;
-                    $consecutiveDuplicates = 0;
+                    $inserted = self::insertIfMissing([
+                        'title'            => $title,
+                        'category_id'      => self::CAT_VIDEO_GAME,
+                        'genre'            => $genres,
+                        'summary'          => "An interactive video game experience featuring responsive mechanics and immersive storytelling.",
+                        'rating'           => $rating,
+                        'release_date'     => $released,
+                        'seasons_volumes'  => 'Standard Edition',
+                        'cover_image_url'  => $g['background_image'] ?? null,
+                        'banner_image_url' => $g['background_image'] ?? null,
+                        'developer_author' => 'Game Studio',
+                        'publisher_studio' => 'Game Publisher',
+                        'is_trending'      => 1,
+                        'is_featured'      => 1,
+                        'created_by'       => 1
+                    ]);
+
+                    if ($inserted) {
+                        $added++;
+                        $pageAdded++;
+                        $details[] = $title;
+                    } else {
+                        $skipped++;
+                    }
+                }
+
+                if ($pageAdded === 0) {
+                    $emptyPages++;
+                    if ($emptyPages >= 6) break;
                 } else {
-                    $skipped++;
-                    $consecutiveDuplicates++;
+                    $emptyPages = 0;
                 }
 
-                if ($isUnlimited && $mode === 'latest' && $consecutiveDuplicates >= 20) {
-                    break 2;
-                }
+                if (empty($data['next'])) break;
+                $page++;
             }
-
-            if (empty($data['next'])) break;
-            $page++;
         }
 
         return ['service' => 'RAWG', 'category' => 'Video Game', 'mode' => $mode, 'added' => $added, 'skipped' => $skipped, 'items' => $details];
@@ -443,81 +468,94 @@ GQL;
     // -----------------------------------------------------------------------
     public static function syncNovels(int $limit = 100, string $mode = 'latest'): array {
         $key = getApiKey('GOOGLE_BOOKS');
-        $isUnlimited = ($limit <= 0 || $limit >= 9999);
-        $effectiveLimit = $isUnlimited ? 500 : $limit;
+        $targetAdded = ($limit > 0 && $limit < 9999) ? min($limit, 50) : 25;
 
         $added = 0;
         $skipped = 0;
         $details = [];
-        $startIndex = 0;
-        $pageSize = 40;
-        $consecutiveDuplicates = 0;
 
+        $queries = ($mode === 'latest')
+            ? ['fiction bestseller', 'fantasy bestseller', 'mystery thriller novel', 'science fiction bestseller', 'historical fiction novel']
+            : ['award winning fiction', 'fantasy bestseller', 'classic novel', 'thriller novel', 'science fiction novel'];
+
+        $pageSize = 40;
         $orderBy = ($mode === 'latest') ? 'newest' : 'relevance';
 
-        while ($added + $skipped < $effectiveLimit) {
-            $params = [
-                'q'          => 'fiction bestseller',
-                'orderBy'    => $orderBy,
-                'startIndex' => $startIndex,
-                'maxResults' => min($pageSize, $effectiveLimit - ($added + $skipped))
-            ];
-            if ($key !== '') $params['key'] = $key;
+        foreach ($queries as $q) {
+            if ($added >= $targetAdded) break;
+            $startIndex = 0;
+            $maxStartIndex = 160;
+            $emptyPages = 0;
 
-            $url = 'https://www.googleapis.com/books/v1/volumes?' . http_build_query($params);
-            $data = self::fetchUrlJson($url);
-            $items = $data['items'] ?? [];
-            if (empty($items)) break;
+            while ($added < $targetAdded && $startIndex <= $maxStartIndex) {
+                $params = [
+                    'q'          => $q,
+                    'orderBy'    => $orderBy,
+                    'startIndex' => $startIndex,
+                    'maxResults' => $pageSize
+                ];
+                if ($key !== '') $params['key'] = $key;
 
-            foreach ($items as $b) {
-                $v = $b['volumeInfo'] ?? [];
-                $title = cleanAutoText($v['title'] ?? '');
-                if ($title === '') continue;
+                $url = 'https://www.googleapis.com/books/v1/volumes?' . http_build_query($params);
+                $data = self::fetchUrlJson($url);
+                $items = $data['items'] ?? [];
+                if (empty($items)) break;
 
-                $authors = !empty($v['authors']) ? implode(', ', $v['authors']) : 'Literary Author';
-                $genres = !empty($v['categories']) ? implode(', ', $v['categories']) : 'Fiction, Literature';
-                $thumb = $v['imageLinks']['thumbnail'] ?? ($v['imageLinks']['smallThumbnail'] ?? null);
-                if ($thumb) {
-                    $thumb = preg_replace('#^http://#', 'https://', $thumb);
-                    $thumb = str_replace('&edge=curl', '', $thumb);
+                $pageAdded = 0;
+                foreach ($items as $b) {
+                    if ($added >= $targetAdded) break 2;
+
+                    $v = $b['volumeInfo'] ?? [];
+                    $title = cleanAutoText($v['title'] ?? '');
+                    if ($title === '') continue;
+
+                    $authors = !empty($v['authors']) ? implode(', ', $v['authors']) : 'Literary Author';
+                    $genres = !empty($v['categories']) ? implode(', ', $v['categories']) : 'Fiction, Literature';
+                    $thumb = $v['imageLinks']['thumbnail'] ?? ($v['imageLinks']['smallThumbnail'] ?? null);
+                    if ($thumb) {
+                        $thumb = preg_replace('#^http://#', 'https://', $thumb);
+                        $thumb = str_replace('&edge=curl', '', $thumb);
+                    }
+                    $date = $v['publishedDate'] ?? date('Y-m-d');
+                    if (strlen($date) === 4) $date .= '-01-01';
+                    elseif (strlen($date) === 7) $date .= '-01';
+
+                    $inserted = self::insertIfMissing([
+                        'title'            => $title,
+                        'category_id'      => self::CAT_NOVEL,
+                        'genre'            => $genres,
+                        'summary'          => cleanAutoText($v['description'] ?? 'A widely read, acclaimed literary work.'),
+                        'rating'           => !empty($v['averageRating']) ? round((float)$v['averageRating'] * 2, 1) : 7.8,
+                        'release_date'     => $date,
+                        'seasons_volumes'  => !empty($v['pageCount']) ? "1 Volume ({$v['pageCount']} Pages)" : "1 Volume",
+                        'cover_image_url'  => $thumb,
+                        'banner_image_url' => null,
+                        'developer_author' => $authors,
+                        'publisher_studio' => cleanAutoText($v['publisher'] ?? 'Publishing House'),
+                        'is_trending'      => 1,
+                        'is_featured'      => 1,
+                        'created_by'       => 1
+                    ]);
+
+                    if ($inserted) {
+                        $added++;
+                        $pageAdded++;
+                        $details[] = $title;
+                    } else {
+                        $skipped++;
+                    }
                 }
-                $date = $v['publishedDate'] ?? date('Y-m-d');
-                if (strlen($date) === 4) $date .= '-01-01';
-                elseif (strlen($date) === 7) $date .= '-01';
 
-                $inserted = self::insertIfMissing([
-                    'title'            => $title,
-                    'category_id'      => self::CAT_NOVEL,
-                    'genre'            => $genres,
-                    'summary'          => cleanAutoText($v['description'] ?? 'A widely read, acclaimed literary work.'),
-                    'rating'           => !empty($v['averageRating']) ? round((float)$v['averageRating'] * 2, 1) : 7.8,
-                    'release_date'     => $date,
-                    'seasons_volumes'  => !empty($v['pageCount']) ? "1 Volume ({$v['pageCount']} Pages)" : "1 Volume",
-                    'cover_image_url'  => $thumb,
-                    'banner_image_url' => null,
-                    'developer_author' => $authors,
-                    'publisher_studio' => cleanAutoText($v['publisher'] ?? 'Publishing House'),
-                    'is_trending'      => 1,
-                    'is_featured'      => 1,
-                    'created_by'       => 1
-                ]);
-
-                if ($inserted) {
-                    $added++;
-                    $details[] = $title;
-                    $consecutiveDuplicates = 0;
+                if ($pageAdded === 0) {
+                    $emptyPages++;
+                    if ($emptyPages >= 4) break;
                 } else {
-                    $skipped++;
-                    $consecutiveDuplicates++;
+                    $emptyPages = 0;
                 }
 
-                if ($isUnlimited && $mode === 'latest' && $consecutiveDuplicates >= 20) {
-                    break 2;
-                }
+                $startIndex += $pageSize;
+                if ($startIndex >= ($data['totalItems'] ?? 0)) break;
             }
-
-            $startIndex += $pageSize;
-            if ($startIndex >= ($data['totalItems'] ?? 0)) break;
         }
 
         return ['service' => 'Google Books', 'category' => 'Novel', 'mode' => $mode, 'added' => $added, 'skipped' => $skipped, 'items' => $details];

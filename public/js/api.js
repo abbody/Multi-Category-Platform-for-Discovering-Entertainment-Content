@@ -217,7 +217,8 @@ window.MCD_API = (function() {
             return request(`search_external.php?${params.toString()}`);
         },
         async importExternalContent(item, categoryName) {
-            return request('save_content.php', {
+            // AI auto-cascade import: resolves franchise_key via Gemini and pulls related media
+            return request('import_item.php', {
                 method: 'POST',
                 body: JSON.stringify({
                     category_name: categoryName,

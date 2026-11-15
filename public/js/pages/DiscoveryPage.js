@@ -154,13 +154,10 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
             {/* Header & Main Search Bar */}
             <div className="space-y-6">
                 <div className="space-y-2">
-                    <span className="text-xs uppercase tracking-widest text-primary font-bold">Catalog Index</span>
                     <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
-                        Archive Discovery
+                        Catalog Page
                     </h1>
-                    <p className="text-on-surface-variant text-sm max-w-2xl">
-                        Filter across media formats, combine multiple genre tags, and explore cross-referenced titles.
-                    </p>
+
                 </div>
 
                 {/* Big Search Input */}
@@ -197,7 +194,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
             <div className="space-y-6 bg-surface-container/60 rounded-2xl p-6 border border-outline-variant/15 backdrop-blur-md">
                 {/* Category Pills */}
                 <div className="space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Media Format</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Categories</span>
                     <div className="flex flex-wrap gap-2.5">
                         {categories.map(cat => {
                             const isSelected = selectedCategory === cat.category_name || (cat.category_name === 'All' && selectedCategory === 'All');
@@ -206,8 +203,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                                     key={cat.category_id}
                                     onClick={() => { setSelectedCategory(cat.category_name); setCurrentPage(1); }}
                                     className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-300 ${isSelected
-                                            ? 'bg-primary text-on-primary shadow-lg shadow-primary/20 scale-105'
-                                            : 'bg-surface-container-highest text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
+                                        ? 'bg-primary text-on-primary shadow-lg shadow-primary/20 scale-105'
+                                        : 'bg-surface-container-highest text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
                                         }`}
                                 >
                                     {cat.category_name === 'All' ? 'All Categories' : cat.category_name}
@@ -222,7 +219,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                                Multi-Genre Filter
+                                Genre Filter
                             </span>
                             {selectedGenres.length > 0 && (
                                 <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30 text-[10px] font-bold">
@@ -231,24 +228,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                             )}
                         </div>
 
-                        <div className="flex items-center gap-3">
-                            <input
-                                type="text"
-                                value={genreSearch}
-                                onChange={(e) => setGenreSearch(e.target.value)}
-                                placeholder="Filter genre list..."
-                                className="bg-surface-container-highest text-xs text-on-surface rounded-lg px-2.5 py-1 border border-outline-variant/30 outline-none focus:border-primary placeholder:text-on-surface-variant/40"
-                            />
-                            {selectedGenres.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => { setSelectedGenres([]); setCurrentPage(1); }}
-                                    className="text-xs text-error hover:underline font-semibold"
-                                >
-                                    Clear Genres
-                                </button>
-                            )}
-                        </div>
+
                     </div>
 
                     {/* Genre Chips with Multi-Select Toggle */}
@@ -257,8 +237,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                             type="button"
                             onClick={() => { setSelectedGenres([]); setCurrentPage(1); }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${selectedGenres.length === 0
-                                    ? 'bg-primary text-on-primary shadow-sm'
-                                    : 'bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
+                                ? 'bg-primary text-on-primary shadow-sm'
+                                : 'bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-bright'
                                 }`}
                         >
                             All Genres
@@ -272,8 +252,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                                     type="button"
                                     onClick={() => toggleGenre(g)}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${isSelected
-                                            ? 'bg-primary-container text-on-primary border border-primary/50 shadow-md scale-102 font-bold'
-                                            : 'bg-surface-container text-on-surface-variant/80 border border-outline-variant/20 hover:text-primary hover:border-primary/30 hover:bg-surface-bright'
+                                        ? 'bg-primary-container text-on-primary border border-primary/50 shadow-md scale-102 font-bold'
+                                        : 'bg-surface-container text-on-surface-variant/80 border border-outline-variant/20 hover:text-primary hover:border-primary/30 hover:bg-surface-bright'
                                         }`}
                                 >
                                     <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: isSelected ? "'FILL' 1" : "'FILL' 0" }}>
@@ -293,27 +273,6 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                                 {showAllGenres ? 'Show Less' : `+${visibleGenres.length - 18} More Genres`}
                             </button>
                         )}
-                    </div>
-                </div>
-
-                {/* Sort Controls & Stats */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/10 text-xs text-on-surface-variant">
-                    <span>
-                        Showing <strong className="text-on-surface">{totalItems > 0 ? startIndex + 1 : 0}–{Math.min(startIndex + ITEMS_PER_PAGE, totalItems)}</strong> of <strong className="text-on-surface">{totalItems}</strong> catalog items
-                        {totalPages > 1 && <span> (Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>)</span>}
-                        {selectedGenres.length > 0 && <span> matching <strong>[{selectedGenres.join(', ')}]</strong></span>}
-                    </span>
-                    <div className="flex items-center gap-2">
-                        <span>Sort by:</span>
-                        <select
-                            value={sortBy}
-                            onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }}
-                            className="bg-surface-container-highest text-on-surface rounded-lg px-3 py-1.5 border border-outline-variant/30 text-xs outline-none focus:border-primary"
-                        >
-                            <option value="rating">Highest Rating</option>
-                            <option value="date">Release Date</option>
-                            <option value="title">Alphabetical (A-Z)</option>
-                        </select>
                     </div>
                 </div>
             </div>
@@ -377,8 +336,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                                         onClick={() => changePage(currentPage - 1)}
                                         disabled={currentPage === 1}
                                         className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${currentPage === 1
-                                                ? 'opacity-40 cursor-not-allowed bg-surface-container text-on-surface-variant'
-                                                : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface active:scale-95 border border-outline-variant/30 hover:border-primary/40'
+                                            ? 'opacity-40 cursor-not-allowed bg-surface-container text-on-surface-variant'
+                                            : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface active:scale-95 border border-outline-variant/30 hover:border-primary/40'
                                             }`}
                                     >
                                         <span className="material-symbols-outlined text-sm">chevron_left</span>
@@ -401,8 +360,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                                                     key={p}
                                                     onClick={() => changePage(p)}
                                                     className={`w-9 h-9 rounded-xl text-xs font-bold transition-all ${isCurrent
-                                                            ? 'bg-primary text-on-primary shadow-lg shadow-primary/30 scale-105'
-                                                            : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface-variant hover:text-on-surface border border-outline-variant/20 hover:border-primary/30'
+                                                        ? 'bg-primary text-on-primary shadow-lg shadow-primary/30 scale-105'
+                                                        : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface-variant hover:text-on-surface border border-outline-variant/20 hover:border-primary/30'
                                                         }`}
                                                 >
                                                     {p}
@@ -416,8 +375,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                                         onClick={() => changePage(currentPage + 1)}
                                         disabled={currentPage === totalPages}
                                         className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${currentPage === totalPages
-                                                ? 'opacity-40 cursor-not-allowed bg-surface-container text-on-surface-variant'
-                                                : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface active:scale-95 border border-outline-variant/30 hover:border-primary/40'
+                                            ? 'opacity-40 cursor-not-allowed bg-surface-container text-on-surface-variant'
+                                            : 'bg-surface-container-highest hover:bg-surface-bright text-on-surface active:scale-95 border border-outline-variant/30 hover:border-primary/40'
                                             }`}
                                     >
                                         <span className="hidden sm:inline">Next</span>

@@ -117,7 +117,7 @@ function SuggestPage({ onNavigate }) {
             if (user?.role === 'Admin' || res?.data?.auto_approved) {
                 showToast('Admin submission directly approved and published to catalog!', 'success');
             } else {
-                showToast('Suggestion successfully submitted to the Archivist Review Queue!');
+                showToast('Suggestion successfully submitted to the Review Queue!');
             }
 
             // Reset form
@@ -150,14 +150,14 @@ function SuggestPage({ onNavigate }) {
             {/* Header */}
             <div className="space-y-2">
                 <span className="text-xs uppercase tracking-widest text-primary font-bold">
-                    {user?.role === 'Admin' ? 'Archivist Administrator Direct Publishing' : 'Community Contribution'}
+                    {user?.role === 'Admin' ? 'Administrator Direct Publishing' : 'Community Contribution'}
                 </span>
                 <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
                     {user?.role === 'Admin' ? 'Direct Catalog & Verified Entry' : 'Submit Media Suggestion'}
                 </h1>
                 <p className="text-on-surface-variant text-sm max-w-2xl leading-relaxed">
                     {user?.role === 'Admin' 
-                        ? 'As an Administrator, submissions bypass the queue and are directly published to the catalog and featured in Archivist Verified Submissions.' 
+                        ? 'As an Administrator, submissions bypass the queue and are directly published to the catalog and featured in Verified Submissions.' 
                         : 'Help expand the media catalog collection. Submissions will enter the verification queue before publishing.'}
                 </p>
             </div>
@@ -371,17 +371,6 @@ function SuggestPage({ onNavigate }) {
                         />
                     </div>
 
-                    {/* Guidelines Callout */}
-                    <div className="p-4 rounded-xl bg-surface-container-highest/60 border border-outline-variant/20 flex gap-3 text-xs text-on-surface-variant leading-relaxed">
-                        <span className="material-symbols-outlined text-primary text-base shrink-0">info</span>
-                        <div>
-                            {user?.role === 'Admin' ? (
-                                <span><strong className="text-on-surface">Archival Protocol:</strong> You are signed in as an <code className="text-emerald-300">Administrator</code>. Your suggestion will be added directly to the system and live catalog without requiring approval.</span>
-                            ) : (
-                                <span><strong className="text-on-surface">Archival Protocol:</strong> Entries are stored with a <code className="text-amber-200">Pending</code> state and will not appear publicly until reviewed by an administrator.</span>
-                            )}
-                        </div>
-                    </div>
 
                     <button
                         type="submit"

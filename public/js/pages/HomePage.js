@@ -65,7 +65,7 @@ function HomePage({ onNavigate }) {
             // Format suggestions with submitter labels
             const formattedSuggs = (suggRes.data || []).map(s => ({
                 ...s,
-                suggested_by: s.submitter_name || 'Community Archivist'
+                suggested_by: s.submitter_name || 'Community Member'
             }));
             setUserSuggestions(formattedSuggs);
         } catch (err) {
@@ -105,7 +105,7 @@ function HomePage({ onNavigate }) {
                     Centralized Media Discovery
                 </h1>
                 <p className="text-on-surface-variant text-base sm:text-lg leading-relaxed">
-                    Explore curated metadata, cross-category lineages, and community archives spanning video games, cinema, anime, manga, and literature.
+                    Explore curated metadata, cross-category lineages, and community archives spanning video games, cinema, anime, manga, and novel.
                 </p>
             </div>
 
@@ -116,7 +116,6 @@ function HomePage({ onNavigate }) {
                         <div className="h-8 w-1 bg-primary rounded-full"></div>
                         <div>
                             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background">Trending Now</h2>
-                            <p className="text-on-surface-variant text-sm mt-0.5">Highly anticipated media across the collection.</p>
                         </div>
                     </div>
                     <button
@@ -176,26 +175,10 @@ function HomePage({ onNavigate }) {
                                     </span>
                                 )}
                             </div>
-                            <p className="text-on-surface-variant text-sm mt-0.5">
-                                {user && libraryCount > 0
-                                    ? "Tailored recommendations matching genres and media saved in your library."
-                                    : "Curated selections based on your archive explorations. Save items to your library to personalize!"
-                                }
-                            </p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button
-                            onClick={handleRefreshRecommended}
-                            disabled={recRefreshing}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/20 text-on-surface-variant hover:text-primary text-xs font-semibold tracking-wide transition-all active:scale-95 disabled:opacity-50"
-                            title="Discover new recommendations"
-                        >
-                            <span className={`material-symbols-outlined text-sm transition-transform duration-300 ${recRefreshing ? 'animate-spin text-primary' : ''}`}>
-                                refresh
-                            </span>
-                            <span>Refresh</span>
-                        </button>
+
                         <button
                             onClick={() => onNavigate('#/discover')}
                             className="text-primary text-sm font-semibold hover:underline decoration-2 underline-offset-4 ml-2"
@@ -327,7 +310,7 @@ function HomePage({ onNavigate }) {
                 <div className="max-w-4xl mx-auto space-y-8">
                     <div className="space-y-1">
                         <h3 className="text-2xl font-bold text-on-background">Community Discussions</h3>
-                        <p className="text-on-surface-variant text-sm">Engage with fellow community members and archivists in the discussion.</p>
+                        <p className="text-on-surface-variant text-sm">Engage with fellow community members in the discussion.</p>
                     </div>
 
                     <div className="bg-surface-container rounded-2xl p-6 sm:p-8 border border-outline-variant/20 shadow-xl min-h-[200px]">

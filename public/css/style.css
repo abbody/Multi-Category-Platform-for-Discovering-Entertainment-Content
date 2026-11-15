@@ -1,31 +1,45 @@
 /* ==============================================================================
-   MCD - Quantum Blue & Ice Glass Premium Design System
+   MCD - Vibrant Mint & Clean Icy Light Premium Design System
    ============================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 
 :root {
-    --color-bg: #080f1a;
-    --color-surface: #0c1524;
-    --color-surface-dim: #070d17;
-    --color-surface-bright: #172840;
-    --color-surface-container: #14233c;
-    --color-surface-container-low: #0f1a2d;
-    --color-surface-container-high: #1a2d4c;
-    --color-surface-container-highest: #22395e;
-    --color-primary: #38bdf8;
-    --color-primary-dim: #0284c7;
-    --color-primary-container: #0369a1;
-    --color-on-primary: #031726;
-    --color-secondary: #7dd3fc;
-    --color-secondary-container: #163252;
-    --color-outline: #38bdf8;
-    --color-outline-variant: #1e3a5f;
-    --color-on-surface: #f0f9ff;
-    --color-on-surface-variant: #94a3b8;
-    --color-error: #fb7185;
-    --color-error-container: #881337;
+    /* Global & Surface Colors */
+    --color-bg: #FFFFFF;
+    --bg-color: #FFFFFF;
+    --color-surface: #FFFFFF;
+    --color-surface-dim: #F8FAFC;
+    --color-surface-bright: #00E676;
+    --color-surface-container: #FFFFFF;
+    --color-surface-container-low: #F8FAFC;
+    --color-surface-container-high: #F1F5F9;
+    --color-surface-container-highest: #EAEAEA;
+    
+    /* Vibrant Mint Green Accent Colors */
+    --color-primary: #00E676;
+    --accent-color: #00E676;
+    --color-primary-dim: #00c853;
+    --color-primary-container: #E8F5E9;
+    --color-on-primary: #111111;
+    --color-secondary: #2CE59B;
+    --color-secondary-container: #00E676;
+    --color-on-secondary-container: #111111;
+    
+    /* Typography & Contrast */
+    --color-on-surface: #111111;
+    --text-primary: #111111;
+    --color-on-surface-variant: #4A4A4A;
+    --text-secondary: #4A4A4A;
+    
+    /* Outlines & Borders */
+    --color-outline: #00E676;
+    --color-outline-variant: #EAEAEA;
+    
+    /* Status Colors */
+    --color-error: #E53935;
+    --color-error-container: #FFEBEE;
 }
 
 * {
@@ -34,8 +48,10 @@
     padding: 0;
 }
 
+/* 1. Global Background: Pale icy cyan linear gradient fading to solid white */
 body {
-    background-color: var(--color-bg);
+    background: linear-gradient(180deg, #E0F7FA 0%, #EDFBFD 180px, #FFFFFF 460px) no-repeat, #FFFFFF !important;
+    background-color: #FFFFFF !important;
     color: var(--color-on-surface);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.5;
@@ -44,9 +60,190 @@ body {
     overflow-x: hidden;
 }
 
-h1, h2, h3, h4, h5, h6, .brand-font {
+/* Transparent wrapper utility so body gradient shows seamlessly */
+.bg-background { 
+    background-color: transparent !important; 
+}
+.bg-surface { 
+    background-color: #FFFFFF !important; 
+}
+.bg-surface-dim { 
+    background-color: #F8FAFC !important; 
+}
+
+/* 2. Media Cards: Solid white background with subtle light gray drop shadow */
+.bg-surface-container,
+.ice-card,
+div[class*="group relative bg-surface-container"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #EAEAEA !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease !important;
+}
+
+div[class*="group relative bg-surface-container"]:hover,
+.ice-card:hover {
+    transform: translateY(-4px) !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px #00E676 !important;
+    border-color: #00E676 !important;
+}
+
+/* 3. Accent Colors: Details buttons, NOVEL tags, bookmark buttons, decorative bars */
+/* Details Buttons */
+button.bg-surface-bright,
+button.text-primary.bg-surface-bright,
+div[class*="group relative bg-surface-container"] .pt-4 button:first-child {
+    background-color: #00E676 !important;
+    color: #111111 !important;
+    border: 1px solid #00E676 !important;
+    font-weight: 700 !important;
+    transition: all 0.25s ease !important;
+}
+
+button.bg-surface-bright:hover,
+div[class*="group relative bg-surface-container"] .pt-4 button:first-child:hover {
+    background-color: #2CE59B !important;
+    color: #111111 !important;
+    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.4) !important;
+}
+
+/* Category Tags (e.g., NOVEL, ANIME, VIDEO GAME) */
+.bg-secondary-container,
+span[class*="bg-secondary-container"] {
+    background-color: #00E676 !important;
+    color: #111111 !important;
+    border: none !important;
+    font-weight: 700 !important;
+}
+
+/* Bookmark Icon Buttons */
+div[class*="group relative bg-surface-container"] .pt-4 button:last-child {
+    background-color: #00E676 !important;
+    color: #111111 !important;
+    border: 1px solid #00E676 !important;
+    transition: all 0.25s ease !important;
+}
+
+div[class*="group relative bg-surface-container"] .pt-4 button:last-child:hover {
+    background-color: #2CE59B !important;
+    color: #111111 !important;
+    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.4) !important;
+}
+
+/* Vertical Decorative Header Bar */
+.h-8.w-1.bg-primary,
+.h-6.w-1.bg-primary,
+div[class*="h-8 w-1 bg-primary"],
+div[class*="h-6 w-1 bg-primary"] {
+    background-color: #00E676 !important;
+}
+
+/* 4. Typography: Primary headings #111111, Secondary text & View All #4A4A4A */
+h1, h2, h3, h4, h5, h6,
+.brand-font,
+.text-on-surface,
+.text-on-background,
+div[class*="group relative bg-surface-container"] h3 {
     font-family: 'Manrope', sans-serif;
     letter-spacing: -0.02em;
+    color: #111111 !important;
+}
+
+.text-on-surface-variant,
+div[class*="group relative bg-surface-container"] p,
+header nav button.text-on-surface-variant {
+    color: #4A4A4A !important;
+}
+
+/* Secondary Action: "View All" */
+button.text-primary.text-sm.font-semibold,
+a.text-primary.text-sm.font-semibold,
+.view-all-link {
+    color: #4A4A4A !important;
+}
+
+button.text-primary.text-sm.font-semibold:hover,
+a.text-primary.text-sm.font-semibold:hover {
+    color: #111111 !important;
+}
+
+/* 5. Component Borders: Faint gray (#EAEAEA) or vibrant mint green */
+.border-outline-variant,
+.border-outline-variant\/15,
+.border-outline-variant\/20,
+.border-outline-variant\/30,
+.border-outline-variant\/40 {
+    border-color: #EAEAEA !important;
+}
+
+.border-outline {
+    border-color: #00E676 !important;
+}
+
+/* Glassmorphism & Header for Light Mode */
+header {
+    background-color: rgba(255, 255, 255, 0.88) !important;
+    border-bottom: 1px solid #EAEAEA !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+}
+
+.ice-glass {
+    background: rgba(255, 255, 255, 0.88) !important;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid #EAEAEA !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
+}
+
+.ice-glass-heavy {
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(24px) saturate(200%);
+    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    border: 1px solid #EAEAEA !important;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Input Fields & Forms */
+input, select, textarea {
+    background-color: #FFFFFF !important;
+    border: 1px solid #EAEAEA !important;
+    color: #111111 !important;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: #00E676 !important;
+    box-shadow: 0 0 0 2px rgba(0, 230, 118, 0.25) !important;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 4px;
+    border: 1px solid #EAEAEA;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #00E676;
+}
+
+/* Luminous Mint Buttons */
+.btn-quantum-primary {
+    background: linear-gradient(135deg, #00E676 0%, #2CE59B 100%) !important;
+    color: #111111 !important;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0, 230, 118, 0.35);
+    border: none;
+    transition: all 0.3s ease;
+}
+.btn-quantum-primary:hover {
+    filter: brightness(1.05);
+    box-shadow: 0 6px 20px rgba(0, 230, 118, 0.5);
 }
 
 .material-symbols-outlined {
@@ -58,67 +255,6 @@ h1, h2, h3, h4, h5, h6, .brand-font {
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-/* Quantum Ice Glassmorphism */
-.ice-glass {
-    background: rgba(15, 26, 45, 0.72);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    box-shadow: 0 8px 32px 0 rgba(2, 132, 199, 0.15), inset 0 1px 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.ice-glass-heavy {
-    background: rgba(10, 18, 32, 0.90);
-    backdrop-filter: blur(24px) saturate(200%);
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
-    border: 1px solid rgba(56, 189, 248, 0.32);
-    box-shadow: 0 12px 40px 0 rgba(2, 132, 199, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.ice-card {
-    background-color: var(--color-surface-container);
-    border: 1px solid rgba(56, 189, 248, 0.18);
-    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease;
-}
-
-.ice-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 40px -10px rgba(56, 189, 248, 0.3);
-    border-color: rgba(56, 189, 248, 0.55);
-}
-
-/* Custom Crystalline Scrollbars */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-::-webkit-scrollbar-track {
-    background: #080f1a;
-}
-::-webkit-scrollbar-thumb {
-    background: #1e3a5f;
-    border-radius: 4px;
-    border: 1px solid rgba(56, 189, 248, 0.2);
-}
-::-webkit-scrollbar-thumb:hover {
-    background: #0284c7;
-    box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-}
-
-/* Quantum Blue Luminous Buttons */
-.btn-quantum-primary {
-    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
-    color: #031726;
-    font-weight: 700;
-    box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
-    transition: all 0.3s ease;
-}
-.btn-quantum-primary:hover {
-    filter: brightness(1.15);
-    box-shadow: 0 6px 25px rgba(56, 189, 248, 0.55);
-}
-
 /* Shimmer animation */
 @keyframes pulseShimmer {
     0%, 100% { opacity: 0.5; }
@@ -126,4 +262,25 @@ h1, h2, h3, h4, h5, h6, .brand-font {
 }
 .shimmer {
     animation: pulseShimmer 2.5s infinite ease-in-out;
+}
+
+/* Toast Notification Pop-up Styling (Light Mode) */
+.toast-notification {
+    background-color: #FFFFFF !important;
+    color: #111111 !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+}
+
+.toast-notification.toast-info,
+.toast-notification.toast-success {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #00E676 !important;
+    color: #111111 !important;
+}
+
+.toast-notification.toast-error {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #E53935 !important;
+    color: #111111 !important;
 }

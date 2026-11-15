@@ -60,7 +60,7 @@ switch ($action) {
             break;
         }
 
-        sendResponse('success', ['suggestion_id' => $suggestionId], 'Suggestion submitted successfully. It will be reviewed by an archivist.', 201);
+        sendResponse('success', ['suggestion_id' => $suggestionId], 'Suggestion submitted successfully. It will be reviewed by an administrator.', 201);
         break;
 
     case 'my_suggestions':

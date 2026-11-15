@@ -99,7 +99,88 @@ class Content {
         $relStmt->execute([$id, $id]);
         $item['relations'] = $relStmt->fetchAll();
 
+        // AI franchise auto-resolution & linking if empty
+        if (empty($item['franchise_key'])) {
+            require_once __DIR__ . '/../api/ai_resolver.php';
+            require_once __DIR__ . '/FranchiseCascade.php';
+            $fKey = '';
+            $cleanTitle = trim((string)preg_replace('/(?::\s+|\s+[\-\x{2013}\x{2014}]\s+|\s*\(.*?\)).*/u', '', $item['title']));
+            $localSlug  = slugifyFranchiseKey($cleanTitle ?: $item['title']);
+
+            if (getApiKey('GEMINI') !== '') {
+                try {
+                    $fMap = getFranchiseMap($item['title'], $item['category_name']);
+                    $fKey = $fMap['franchise_key'] ?? $localSlug;
+                    franchiseLinkExisting($pdo, $fKey, $fMap['search_queries'] ?? []);
+                } catch (Throwable $e) {
+                    $fKey = $localSlug;
+                    if ($fKey) franchiseLinkExisting($pdo, $fKey, []);
+                }
+            } else {
+                $fKey = $localSlug;
+                if ($fKey) franchiseLinkExisting($pdo, $fKey, []);
+            }
+
+            if (!empty($fKey)) {
+                $pdo->prepare("UPDATE Content SET franchise_key = ? WHERE content_id = ?")->execute([$fKey, $id]);
+                $item['franchise_key'] = $fKey;
+            }
+        }
+
+        // Fetch cross-media content sharing the same franchise_key
+        $related = !empty($item['franchise_key'])
+            ? self::getFranchiseRelated((string)$item['franchise_key'], $id)
+            : [];
+
+        // If still 0 related items, attempt local link on existing catalog items
+        if (empty($related) && !empty($item['franchise_key'])) {
+            require_once __DIR__ . '/FranchiseCascade.php';
+            franchiseLinkExisting($pdo, (string)$item['franchise_key'], []);
+            $related = self::getFranchiseRelated((string)$item['franchise_key'], $id);
+        }
+
+        $item['franchise_related'] = $related;
+
         return $item;
+    }
+
+    /**
+     * Cross-media items sharing the same AI-resolved franchise_key, excluding the current item.
+     */
+    public static function getFranchiseRelated(string $franchiseKey, int $contentId): array {
+        $pdo = DB::getConnection();
+        $stmt = $pdo->prepare("
+            SELECT c.*, cat.category_name
+            FROM Content c
+            JOIN Category cat ON c.category_id = cat.category_id
+            WHERE c.franchise_key = ? AND c.content_id != ?
+            ORDER BY cat.category_name ASC, c.title ASC
+        ");
+        $stmt->execute([$franchiseKey, $contentId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Idempotently adds the `franchise_key` column + index to Content (MySQL or SQLite fallback).
+     * Must be called OUTSIDE a transaction (MySQL DDL causes an implicit commit).
+     */
+    public static function ensureFranchiseColumn(): void {
+        static $checked = false;
+        if ($checked) return;
+
+        $pdo = DB::getConnection();
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            $cols = array_column($pdo->query("PRAGMA table_info(Content)")->fetchAll(), 'name');
+            $exists = in_array('franchise_key', $cols, true);
+        } else {
+            $exists = (bool)$pdo->query("SHOW COLUMNS FROM Content LIKE 'franchise_key'")->fetch();
+        }
+
+        if (!$exists) {
+            $pdo->exec("ALTER TABLE Content ADD COLUMN franchise_key VARCHAR(100) NULL");
+            $pdo->exec("CREATE INDEX idx_content_franchise_key ON Content (franchise_key)");
+        }
+        $checked = true;
     }
 
     public static function create(array $data): int {

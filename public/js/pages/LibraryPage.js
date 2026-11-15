@@ -58,8 +58,8 @@ function LibraryPage({ onNavigate }) {
     }
 
     const categories = ['All', ...Array.from(new Set(items.map(i => i.category_name)))];
-    const filteredItems = selectedCategory === 'All' 
-        ? items 
+    const filteredItems = selectedCategory === 'All'
+        ? items
         : items.filter(i => i.category_name === selectedCategory);
 
     return (
@@ -67,12 +67,11 @@ function LibraryPage({ onNavigate }) {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-outline-variant/15 pb-6">
                 <div className="space-y-2">
-                    <span className="text-xs uppercase tracking-widest text-primary font-bold">Personal Archive</span>
                     <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-on-surface font-['Manrope']">
                         My Library
                     </h1>
                     <p className="text-on-surface-variant text-sm">
-                        Your bookmarked media across all entertainment categories.
+                        Your bookmarked media.
                     </p>
                 </div>
 
@@ -82,11 +81,10 @@ function LibraryPage({ onNavigate }) {
                             <button
                                 key={cat}
                                 onClick={() => setSelectedCategory(cat)}
-                                className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                                    selectedCategory === cat
-                                        ? 'bg-primary text-on-primary shadow-md'
-                                        : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
-                                }`}
+                                className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${selectedCategory === cat
+                                    ? 'bg-primary text-on-primary shadow-md'
+                                    : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+                                    }`}
                             >
                                 {cat}
                             </button>
@@ -101,7 +99,7 @@ function LibraryPage({ onNavigate }) {
                     <div className="w-20 h-20 rounded-full bg-surface-bright flex items-center justify-center mx-auto border border-outline-variant/30 text-on-surface-variant/40 shadow-inner">
                         <span className="material-symbols-outlined text-4xl">bookmarks</span>
                     </div>
-                    
+
                     <div className="space-y-2">
                         <h2 className="text-2xl font-bold text-on-surface font-['Manrope']">
                             Your Archive is Empty
@@ -136,10 +134,10 @@ function LibraryPage({ onNavigate }) {
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {filteredItems.map(item => (
-                        <MediaCard 
+                        <MediaCard
                             key={item.content_id}
-                            item={item} 
-                            onNavigate={onNavigate} 
+                            item={item}
+                            onNavigate={onNavigate}
                             onToggleBookmark={async (id) => {
                                 await toggleBookmark(id);
                                 loadLibrary();

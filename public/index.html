@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,65 +14,64 @@
     <!-- Material Symbols -->
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 
-    <!-- TailwindCSS CDN -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- TailwindCSS Configuration & CDN -->
     <script>
         tailwind.config = {
             darkMode: "class",
             theme: {
                 extend: {
                     colors: {
-                        "background": "#080f1a",
-                        "surface": "#0c1524",
-                        "surface-dim": "#070d17",
-                        "surface-bright": "#172840",
-                        "surface-container-lowest": "#040810",
-                        "surface-container-low": "#0f1a2d",
-                        "surface-container": "#14233c",
-                        "surface-container-high": "#1a2d4c",
-                        "surface-container-highest": "#22395e",
-                        "surface-variant": "#22395e",
-                        "surface-tint": "#38bdf8",
-                        "primary": "#38bdf8",
-                        "primary-dim": "#0284c7",
-                        "primary-container": "#0369a1",
-                        "primary-fixed": "#bae6fd",
-                        "primary-fixed-dim": "#7dd3fc",
-                        "on-primary": "#031726",
-                        "on-primary-container": "#f0f9ff",
-                        "on-primary-fixed": "#082f49",
-                        "on-primary-fixed-variant": "#0369a1",
-                        "secondary": "#7dd3fc",
-                        "secondary-dim": "#38bdf8",
-                        "secondary-container": "#163252",
-                        "secondary-fixed": "#e0f2fe",
-                        "secondary-fixed-dim": "#bae6fd",
-                        "on-secondary": "#082f49",
-                        "on-secondary-container": "#e0f2fe",
-                        "on-secondary-fixed": "#0c4a6e",
-                        "on-secondary-fixed-variant": "#0284c7",
-                        "tertiary": "#67e8f9",
-                        "tertiary-dim": "#22d3ee",
-                        "tertiary-container": "#0e7490",
-                        "tertiary-fixed": "#cffafe",
-                        "tertiary-fixed-dim": "#a5f3fc",
-                        "on-tertiary": "#083344",
-                        "on-tertiary-container": "#ecfeff",
-                        "on-tertiary-fixed": "#083344",
-                        "on-tertiary-fixed-variant": "#0e7490",
-                        "error": "#fb7185",
-                        "error-dim": "#e11d48",
-                        "error-container": "#881337",
-                        "on-error": "#4c0519",
-                        "on-error-container": "#ffe4e6",
-                        "outline": "#38bdf8",
-                        "outline-variant": "#1e3a5f",
-                        "on-background": "#f0f9ff",
-                        "on-surface": "#f0f9ff",
-                        "on-surface-variant": "#94a3b8",
-                        "inverse-surface": "#f0f9ff",
-                        "inverse-on-surface": "#0f172a",
-                        "inverse-primary": "#0284c7"
+                        "background": "#FFFFFF",
+                        "surface": "#FFFFFF",
+                        "surface-dim": "#F8FAFC",
+                        "surface-bright": "#00E676",
+                        "surface-container-lowest": "#FFFFFF",
+                        "surface-container-low": "#F8FAFC",
+                        "surface-container": "#FFFFFF",
+                        "surface-container-high": "#F1F5F9",
+                        "surface-container-highest": "#EAEAEA",
+                        "surface-variant": "#F1F5F9",
+                        "surface-tint": "#00E676",
+                        "primary": "#00E676",
+                        "primary-dim": "#00c853",
+                        "primary-container": "#E8F5E9",
+                        "primary-fixed": "#B9F6CA",
+                        "primary-fixed-dim": "#69F0AE",
+                        "on-primary": "#111111",
+                        "on-primary-container": "#003314",
+                        "on-primary-fixed": "#00210B",
+                        "on-primary-fixed-variant": "#004D20",
+                        "secondary": "#2CE59B",
+                        "secondary-dim": "#00E676",
+                        "secondary-container": "#00E676",
+                        "secondary-fixed": "#E8F5E9",
+                        "secondary-fixed-dim": "#C8E6C9",
+                        "on-secondary": "#111111",
+                        "on-secondary-container": "#111111",
+                        "on-secondary-fixed": "#111111",
+                        "on-secondary-fixed-variant": "#004D20",
+                        "tertiary": "#00B0FF",
+                        "tertiary-dim": "#0091EA",
+                        "tertiary-container": "#E1F5FE",
+                        "tertiary-fixed": "#E1F5FE",
+                        "tertiary-fixed-dim": "#B3E5FC",
+                        "on-tertiary": "#FFFFFF",
+                        "on-tertiary-container": "#01579B",
+                        "on-tertiary-fixed": "#01579B",
+                        "on-tertiary-fixed-variant": "#0277BD",
+                        "error": "#E53935",
+                        "error-dim": "#C62828",
+                        "error-container": "#FFEBEE",
+                        "on-error": "#FFFFFF",
+                        "on-error-container": "#B71C1C",
+                        "outline": "#00E676",
+                        "outline-variant": "#EAEAEA",
+                        "on-background": "#111111",
+                        "on-surface": "#111111",
+                        "on-surface-variant": "#4A4A4A",
+                        "inverse-surface": "#111111",
+                        "inverse-on-surface": "#FFFFFF",
+                        "inverse-primary": "#00E676"
                     },
                     fontFamily: {
                         headline: ["Manrope", "sans-serif"],
@@ -83,9 +82,10 @@
             }
         };
     </script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css?v=6">
+    <link rel="stylesheet" href="./css/style.css?v=11">
 
     <!-- React 18 and Babel Standalone for Seamless Browser Execution -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -97,25 +97,25 @@
     <div id="root"></div>
 
     <!-- API Client -->
-    <script src="./js/api.js?v=12"></script>
+    <script src="./js/api.js?v=13"></script>
 
     <!-- React Context and Components (Babel Transpiled) -->
     <script type="text/babel" src="./js/context/AuthContext.js?v=9"></script>
     <script type="text/babel" src="./js/components/GenreSelector.js?v=7"></script>
     <script type="text/babel" src="./js/components/Navbar.js?v=7"></script>
-    <script type="text/babel" src="./js/components/MediaCard.js?v=7"></script>
-    <script type="text/babel" src="./js/components/ExternalImportPanel.js?v=6"></script>
-    <script type="text/babel" src="./js/pages/HomePage.js?v=9"></script>
+    <script type="text/babel" src="./js/components/MediaCard.js?v=8"></script>
+    <script type="text/babel" src="./js/components/ExternalImportPanel.js?v=8"></script>
+    <script type="text/babel" src="./js/pages/HomePage.js?v=12"></script>
     <script type="text/babel" src="./js/pages/LoginPage.js?v=7"></script>
     <script type="text/babel" src="./js/pages/SignUpPage.js?v=7"></script>
-    <script type="text/babel" src="./js/pages/DiscoveryPage.js?v=8"></script>
-    <script type="text/babel" src="./js/pages/DetailPage.js?v=11"></script>
+    <script type="text/babel" src="./js/pages/DiscoveryPage.js?v=10"></script>
+    <script type="text/babel" src="./js/pages/DetailPage.js?v=19"></script>
     <script type="text/babel" src="./js/pages/SuggestPage.js?v=8"></script>
     <script type="text/babel" src="./js/pages/LibraryPage.js?v=6"></script>
-    <script type="text/babel" src="./js/pages/AdminDashboardPage.js?v=12"></script>
+    <script type="text/babel" src="./js/pages/AdminDashboardPage.js?v=14"></script>
     
     <!-- Root App Entry -->
-    <script type="text/babel" src="./js/App.js?v=7"></script>
+    <script type="text/babel" src="./js/App.js?v=8"></script>
 
     <!-- Disqus Comment Count Script (Universal Code Step 1) -->
     <script id="dsq-count-scr" src="//mcd-2.disqus.com/count.js" async></script>

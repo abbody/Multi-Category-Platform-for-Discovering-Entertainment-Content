@@ -46,7 +46,6 @@ function AdminDashboardPage({ onNavigate }) {
     const [newItemImagePreview, setNewItemImagePreview] = React.useState('');
 
     const [processing, setProcessing] = React.useState(false);
-    const [showImport, setShowImport] = React.useState(false);
     const directFileInputRef = React.useRef(null);
     const approveFileInputRef = React.useRef(null);
 
@@ -98,7 +97,7 @@ function AdminDashboardPage({ onNavigate }) {
                 </div>
                 <h2 className="text-3xl font-extrabold text-on-surface font-['Manrope']">Administrator Access Required</h2>
                 <p className="text-on-surface-variant text-sm leading-relaxed">
-                    This section is restricted to archivists with Administrator clearance. Please sign in with an admin account (e.g. <code className="text-primary font-mono">Dev@gmail.com</code>).
+                    This section is restricted to users with Administrator clearance. Please sign in with an admin account (e.g. <code className="text-primary font-mono">Dev@gmail.com</code>).
                 </p>
                 <button
                     onClick={() => onNavigate('#/login')}
@@ -273,7 +272,7 @@ function AdminDashboardPage({ onNavigate }) {
                 <div className="space-y-2">
                     <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 text-[11px] font-bold uppercase tracking-wider">
-                            Archivist Hub
+                            Admin Hub
                         </span>
                         <span className="text-xs text-on-surface-variant">Role: Administrator</span>
                     </div>
@@ -284,39 +283,10 @@ function AdminDashboardPage({ onNavigate }) {
                         Verify and approve community submissions into the unified metadata catalog with atomic transactions.
                     </p>
                 </div>
-
-                <div className="flex gap-3">
-                    <button 
-                        id="toggle-external-import"
-                        onClick={() => setShowImport(v => !v)}
-                        className={`px-5 py-2.5 rounded-full text-xs font-bold border transition-all active:scale-95 flex items-center gap-2 ${
-                            showImport
-                                ? 'bg-primary/20 text-primary border-primary/40'
-                                : 'bg-surface-container text-on-surface-variant border-outline-variant/30 hover:text-primary'
-                        }`}
-                    >
-                        <span className="material-symbols-outlined text-sm">sync</span>
-                        <span>Auto-Sync Catalog</span>
-                    </button>
-                    <button 
-                        onClick={() => setActionModal('create_item')}
-                        className="px-5 py-2.5 rounded-full bg-primary text-on-primary text-xs font-bold shadow-lg shadow-primary/20 hover:brightness-110 active:scale-95 transition-all flex items-center gap-2"
-                    >
-                        <span className="material-symbols-outlined text-sm">add_circle</span>
-                        <span>Direct Catalog Entry</span>
-                    </button>
-                    <button 
-                        onClick={loadData}
-                        className="p-2.5 rounded-full bg-surface-container border border-outline-variant/30 text-on-surface-variant hover:text-primary transition-all active:scale-95"
-                        title="Refresh Queue"
-                    >
-                        <span className="material-symbols-outlined text-base">refresh</span>
-                    </button>
-                </div>
             </div>
 
-            {/* External Import (AniList) */}
-            {showImport && <ExternalImportPanel onImported={() => loadData()} />}
+            {/* External Import (Automated Catalog Synchronization) */}
+            <ExternalImportPanel onImported={() => loadData()} />
 
             {/* Filter Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container/70 rounded-2xl p-4 border border-outline-variant/20 backdrop-blur-md">
@@ -1074,7 +1044,7 @@ function AdminDashboardPage({ onNavigate }) {
                                 </div>
                             ) : (
                                 <p className="text-on-surface-variant">
-                                    This submission will be removed from the archivist queue. This action cannot be undone.
+                                    This submission will be removed from the review queue. This action cannot be undone.
                                 </p>
                             )}
                         </div>
