@@ -214,7 +214,6 @@ function HomePage({ onNavigate }) {
                         <div className="h-8 w-1 bg-primary rounded-full"></div>
                         <div>
                             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background"> Verified Submissions</h2>
-                            <p className="text-on-surface-variant text-sm mt-0.5">Media approved through community verification.</p>
                         </div>
                     </div>
                     <button
