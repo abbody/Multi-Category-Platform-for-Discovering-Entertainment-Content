@@ -30,6 +30,10 @@ const GEMINI_MODELS = [
     'gemini-flash-latest',
 ];
 
+/** Max seconds for one Gemini request, and for all model attempts combined. */
+const GEMINI_ATTEMPT_TIMEOUT = 6;
+const GEMINI_TOTAL_BUDGET    = 8;
+
 const GEMINI_ENDPOINT_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 /** The four cross-media buckets the resolver returns queries for. */
@@ -103,8 +107,14 @@ function getFranchiseMap(string $title, string $category): array {
     $curlErr = '';
     $response = null;
 
-    // Try primary requested model (gemini-2.5-flash) first, falling back if deprecated or busy
+    // Try each model in turn, falling back if deprecated or busy, but never spend more
+    // than GEMINI_TOTAL_BUDGET seconds in total so a page load cannot hang on Gemini.
+    $deadline = microtime(true) + GEMINI_TOTAL_BUDGET;
     foreach (GEMINI_MODELS as $model) {
+        $remaining = $deadline - microtime(true);
+        if ($remaining < 1.5) {
+            break; // budget used up
+        }
         $endpoint = GEMINI_ENDPOINT_BASE . $model . ':generateContent?key=' . urlencode($apiKey);
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
@@ -113,8 +123,8 @@ function getFranchiseMap(string $title, string $category): array {
             CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_UNICODE),
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
             CURLOPT_USERAGENT      => 'MCD-Platform/1.0',
-            CURLOPT_CONNECTTIMEOUT => 8,
-            CURLOPT_TIMEOUT        => 25,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT        => max(2, (int)ceil(min($remaining, GEMINI_ATTEMPT_TIMEOUT))),
             CURLOPT_FOLLOWLOCATION => false,
         ] + mcdCurlTlsOptions());
 
