@@ -97,6 +97,11 @@ function SuggestPage({ onNavigate }) {
             return;
         }
 
+        if (!formData.release_date) {
+            showToast('Please set the Release Date.', 'error');
+            return;
+        }
+
         setSubmitting(true);
         try {
             let finalImageUrl = formData.cover_image_url;
@@ -242,10 +247,13 @@ function SuggestPage({ onNavigate }) {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                                Release Date
+                                Release Date *
                             </label>
                             <input
                                 type="date"
+                                required
+                                min="1800-01-01"
+                                max="2100-12-31"
                                 value={formData.release_date}
                                 onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-3 py-3 rounded-xl text-sm text-on-surface outline-none transition-all"

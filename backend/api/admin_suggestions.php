@@ -34,6 +34,8 @@ switch ($action) {
                 sendResponse('error', null, 'Suggestion could not be approved or is not in Pending status.', 400);
             }
             sendResponse('success', ['content_id' => $newContentId], 'Suggestion approved and published to catalog successfully.');
+        } catch (AdultContentException $e) {
+            sendResponse('error', null, $e->getMessage() . ' Reject this suggestion instead.', 400);
         } catch (Exception $e) {
             sendResponse('error', null, 'Transaction failed: ' . $e->getMessage(), 500);
         }
@@ -78,6 +80,8 @@ switch ($action) {
                 sendResponse('error', null, 'Update failed.', 500);
             }
             sendResponse('success', null, 'Suggestion updated successfully.');
+        } catch (AdultContentException $e) {
+            sendResponse('error', null, $e->getMessage(), 400);
         } catch (Exception $e) {
             sendResponse('error', null, 'Update failed: ' . $e->getMessage(), 500);
         }

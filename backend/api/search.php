@@ -3,17 +3,33 @@ require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../models/Content.php';
 require_once __DIR__ . '/../models/AutoCatalogSync.php';
 
-$query = trim($_GET['q'] ?? '');
-$categoryId = !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null;
-$categoryName = trim($_GET['category'] ?? '');
-$genre = trim($_GET['genre'] ?? '');
+// Validate every query-string input (text only, bounded length, whole numbers)
+$query = inText($_GET['q'] ?? '', 200, 'Search query');
+$categoryId = inInt($_GET['category_id'] ?? null, 1, 999999, 'Category id');
+$categoryName = inText($_GET['category'] ?? '', 50, 'Category');
+$genre = inText($_GET['genre'] ?? '', 600, 'Genre');
+
 $genresParam = $_GET['genres'] ?? null;
-$genres = is_array($genresParam) ? $genresParam : (!empty($genre) ? explode(',', $genre) : []);
+$genres = [];
+if ($genresParam !== null) {
+    if (!is_array($genresParam) || count($genresParam) > 25) {
+        inputError('Genres must be a list of at most 25 items.');
+    }
+    foreach ($genresParam as $g) {
+        $g = inText($g, 50, 'Genre');
+        if ($g !== '') {
+            $genres[] = $g;
+        }
+    }
+} elseif ($genre !== '') {
+    $genres = explode(',', $genre);
+}
+
 $limitParam = $_GET['limit'] ?? null;
 if ($limitParam === null || $limitParam === '' || $limitParam === '0' || $limitParam === 'all' || $limitParam === 'unlimited') {
     $limit = null; // Unlimited: fetch full catalog without truncation
 } else {
-    $limit = max(1, (int)$limitParam);
+    $limit = inInt($limitParam, 1, 5000, 'Limit');
 }
 
 $filters = [

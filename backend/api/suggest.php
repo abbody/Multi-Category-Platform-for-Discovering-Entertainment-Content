@@ -10,20 +10,20 @@ switch ($action) {
         validateCsrf();
         $input = getJsonInput();
 
-        $title = trim($input['title'] ?? '');
-        $categoryId = !empty($input['category_id']) ? (int)$input['category_id'] : 0;
-        $genre = trim($input['genre'] ?? '');
-        $summary = trim($input['summary'] ?? '');
-        $releaseDate = trim($input['release_date'] ?? date('Y-m-d'));
-        $seasonsVolumes = trim($input['seasons_volumes'] ?? '');
-        $developerAuthor = trim($input['developer_author'] ?? '');
-        $publisherStudio = trim($input['publisher_studio'] ?? '');
-        $rating = !empty($input['rating']) ? (float)$input['rating'] : 9.0;
-        $coverImageUrl = trim($input['cover_image_url'] ?? '');
+        // Validate every field: right type, bounded length, real category, real date, https/uploaded image
+        $title = inText($input['title'] ?? null, 255, 'Title', true);
+        $categoryId = inCategoryId($input['category_id'] ?? null);
+        $genre = inText($input['genre'] ?? null, 100, 'Genre', true);
+        $summary = inText($input['summary'] ?? null, 10000, 'Summary', true);
+        $releaseDate = inDate($input['release_date'] ?? null, 'Release date', true);
+        $seasonsVolumes = inText($input['seasons_volumes'] ?? null, 100, 'Seasons / volumes');
+        $developerAuthor = inText($input['developer_author'] ?? null, 150, 'Developer / author');
+        $publisherStudio = inText($input['publisher_studio'] ?? null, 150, 'Publisher / studio');
+        $rating = inRating($input['rating'] ?? null) ?? 9.0;
+        $coverImageUrl = inImageUrl($input['cover_image_url'] ?? null, 'Cover image');
 
-        if (empty($title) || empty($categoryId) || empty($genre) || empty($summary)) {
-            sendResponse('error', null, 'Title, Category, Genre, and Summary are required fields.', 400);
-        }
+        // Adult content can never be suggested
+        inNoAdultContent(['title' => $title, 'genre' => $genre, 'summary' => $summary]);
 
         $suggestionId = Suggestion::create([
             'submitter_id' => $user['user_id'],
