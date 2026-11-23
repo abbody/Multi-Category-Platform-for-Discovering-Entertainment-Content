@@ -11,6 +11,7 @@
 require_once __DIR__ . '/../../config/db_connect.php';
 require_once __DIR__ . '/../config/api_keys.php';
 require_once __DIR__ . '/Content.php';
+require_once __DIR__ . '/ContentGuard.php';
 
 class AutoCatalogSync {
 
@@ -105,7 +106,7 @@ class AutoCatalogSync {
 query (\$page: Int, \$perPage: Int) {
   Page(page: \$page, perPage: \$perPage) {
     pageInfo { hasNextPage }
-    media(type: ANIME, sort: {$sortClause}{$statusClause}) {
+    media(type: ANIME, isAdult: false, sort: {$sortClause}{$statusClause}) {
       id
       title { english romaji }
       coverImage { large }
@@ -207,7 +208,7 @@ GQL;
 query (\$page: Int, \$perPage: Int) {
   Page(page: \$page, perPage: \$perPage) {
     pageInfo { hasNextPage }
-    media(type: MANGA, sort: {$sortClause}) {
+    media(type: MANGA, isAdult: false, sort: {$sortClause}) {
       id
       title { english romaji }
       coverImage { large }
@@ -349,6 +350,7 @@ GQL;
                         'banner_image_url' => $banner,
                         'developer_author' => 'Cinematic Director',
                         'publisher_studio' => 'Theatrical Studio Release',
+                        'is_adult'         => ContentGuard::tmdbIsAdult($m),
                         'is_trending'      => 1,
                         'is_featured'      => 1,
                         'created_by'       => 1
@@ -434,6 +436,7 @@ GQL;
                         'banner_image_url' => $g['background_image'] ?? null,
                         'developer_author' => 'Game Studio',
                         'publisher_studio' => 'Game Publisher',
+                        'is_adult'         => ContentGuard::rawgIsAdult($g),
                         'is_trending'      => 1,
                         'is_featured'      => 1,
                         'created_by'       => 1
@@ -532,6 +535,7 @@ GQL;
                         'banner_image_url' => null,
                         'developer_author' => $authors,
                         'publisher_studio' => cleanAutoText($v['publisher'] ?? 'Publishing House'),
+                        'is_adult'         => ContentGuard::bookIsAdult($v),
                         'is_trending'      => 1,
                         'is_featured'      => 1,
                         'created_by'       => 1
@@ -627,7 +631,7 @@ GQL;
         $gql = <<<'GQL'
 query ($search: String, $type: MediaType) {
   Page(page: 1, perPage: 4) {
-    media(search: $search, type: $type) {
+    media(search: $search, type: $type, isAdult: false) {
       id
       title { english romaji }
       coverImage { large }
@@ -707,6 +711,7 @@ GQL;
                 'banner_image_url' => null,
                 'developer_author' => 'Cinematic Director',
                 'publisher_studio' => 'Cinema Studio',
+                'is_adult'         => ContentGuard::tmdbIsAdult($m),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -742,6 +747,7 @@ GQL;
                 'banner_image_url' => $g['background_image'] ?? null,
                 'developer_author' => 'Game Studio',
                 'publisher_studio' => 'Publisher',
+                'is_adult'         => ContentGuard::rawgIsAdult($g),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -785,6 +791,7 @@ GQL;
                 'banner_image_url' => null,
                 'developer_author' => !empty($v['authors']) ? implode(', ', $v['authors']) : 'Author',
                 'publisher_studio' => cleanAutoText($v['publisher'] ?? 'Publisher'),
+                'is_adult'         => ContentGuard::bookIsAdult($v),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -796,6 +803,11 @@ GQL;
     }
 
     private static function insertIfMissing(array $data): bool {
+        // Hard gate: adult content is never inserted, whatever provider it came from
+        if (ContentGuard::isAdult($data)) {
+            return false;
+        }
+
         $pdo = DB::getConnection();
 
         $check = $pdo->prepare('

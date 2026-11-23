@@ -84,6 +84,7 @@ if (!$dt || $dt->format('Y-m-d') !== $releaseDate) {
 if ($summary === '') {
     $summary = 'No synopsis available.';
 }
+inNoAdultContent(['title' => $title, 'genre' => $genre, 'summary' => $summary]);
 
 // ---------- 2. Persist ----------
 

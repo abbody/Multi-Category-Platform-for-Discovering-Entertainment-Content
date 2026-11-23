@@ -51,6 +51,8 @@ if ($primary === null) {
     sendResponse('error', null, "\"{$t}\" has no valid release date from the provider and cannot be imported.", 422);
 }
 
+inNoAdultContent($primary); // adult content can never be imported
+
 try {
     $pdo = DB::getConnection();
     Content::ensureFranchiseColumn(); // DDL must run outside the transaction

@@ -51,6 +51,7 @@ class Suggestion {
     }
 
     public static function create(array $data): int {
+        ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             INSERT INTO Suggestion (submitter_id, title, category_id, genre, summary, rating, release_date, seasons_volumes, developer_author, publisher_studio, cover_image_url, status)
@@ -84,6 +85,13 @@ class Suggestion {
         if (!$suggestion || $suggestion['status'] !== 'Pending') {
             return null;
         }
+
+        // Never publish adult content, including pending suggestions and admin overrides
+        ContentGuard::assertAllowed([
+            'title'   => $suggestion['title'],
+            'genre'   => $overrides['genre'] ?? $suggestion['genre'],
+            'summary' => $overrides['summary'] ?? $suggestion['summary'],
+        ]);
 
         $pdo->beginTransaction();
         try {
@@ -163,6 +171,8 @@ class Suggestion {
         $developerAuthor = array_key_exists('developer_author', $data) ? $data['developer_author'] : $suggestion['developer_author'];
         $publisherStudio = array_key_exists('publisher_studio', $data) ? $data['publisher_studio'] : $suggestion['publisher_studio'];
         $coverImageUrl = !empty($data['cover_image_url']) ? trim($data['cover_image_url']) : $suggestion['cover_image_url'];
+
+        ContentGuard::assertAllowed(['title' => $title, 'genre' => $genre, 'summary' => $summary]);
 
         $pdo->beginTransaction();
         try {

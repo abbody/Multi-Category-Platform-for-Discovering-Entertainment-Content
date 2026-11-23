@@ -22,6 +22,7 @@
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../config/api_keys.php';
+require_once __DIR__ . '/../models/ContentGuard.php';
 
 requireAdmin(); // protect third-party quotas
 
@@ -226,7 +227,7 @@ switch ($service) {
         $gql = <<<'GQL'
 query ($search: String, $type: MediaType) {
   Page(page: 1, perPage: 10) {
-    media(search: $search, type: $type) {
+    media(search: $search, type: $type, isAdult: false) {
       id
       title { romaji english }
       coverImage { large }
@@ -320,6 +321,7 @@ GQL;
             878 => 'Science Fiction', 10770 => 'TV Movie', 53 => 'Thriller', 10752 => 'War', 37 => 'Western',
         ];
         foreach ($json['results'] ?? [] as $m) {
+            if (ContentGuard::tmdbIsAdult($m)) continue; // adult content is never offered for import
             $genres = array_map(fn($id) => $tmdbGenres[(int)$id] ?? null, $m['genre_ids'] ?? []);
             $results[] = normalized([
                 'external_id'      => $m['id'] ?? '',
@@ -348,6 +350,7 @@ GQL;
         ]), 'RAWG');
 
         foreach ($json['results'] ?? [] as $g) {
+            if (ContentGuard::rawgIsAdult($g)) continue; // adult content is never offered for import
             $platforms = array_map(fn($p) => $p['platform'] ?? [], $g['platforms'] ?? []);
             $platformText = joinNames($platforms, 6, ', ');
             
@@ -385,6 +388,7 @@ GQL;
         ]), 'Jikan');
 
         foreach ($json['data'] ?? [] as $a) {
+            if (ContentGuard::jikanIsAdult($a)) continue; // adult content is never offered for import
             $episodes = $a['episodes'] ?? null;
             $animeSeason = $episodes ? ($episodes > 26 ? ceil($episodes / 24) . " Seasons ({$episodes} Episodes)" : "1 Season ({$episodes} Episodes)") : "1 Season";
             $results[] = normalized([
@@ -412,6 +416,7 @@ GQL;
 
         foreach ($json['items'] ?? [] as $b) {
             $v = $b['volumeInfo'] ?? [];
+            if (ContentGuard::bookIsAdult($v)) continue; // adult content is never offered for import
             $thumb = $v['imageLinks']['thumbnail'] ?? ($v['imageLinks']['smallThumbnail'] ?? null);
             if ($thumb) {
                 $thumb = preg_replace('#^http://#', 'https://', $thumb);
@@ -439,7 +444,7 @@ GQL;
 }
 
 // Drop rows without a usable title
-$results = array_values(array_filter($results, fn($r) => $r['title'] !== '' && $r['external_id'] !== ''));
+$results = array_values(array_filter($results, fn($r) => $r['title'] !== '' && $r['external_id'] !== '' && !ContentGuard::isAdult($r)));
 
 sendResponse('success', [
     'service'       => $service,

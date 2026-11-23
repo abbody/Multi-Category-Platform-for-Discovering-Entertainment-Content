@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../config/db_connect.php';
+require_once __DIR__ . '/ContentGuard.php';
 
 class Content {
     public static function getAll(array $filters = []): array {
@@ -184,6 +185,7 @@ class Content {
     }
 
     public static function create(array $data): int {
+        ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             INSERT INTO Content (title, category_id, genre, summary, rating, release_date, seasons_volumes, cover_image_url, banner_image_url, developer_author, publisher_studio, is_trending, is_featured, created_by)
@@ -209,6 +211,7 @@ class Content {
     }
 
     public static function update(int $id, array $data): bool {
+        ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             UPDATE Content SET 
@@ -233,6 +236,12 @@ class Content {
             !empty($data['is_featured']) ? 1 : 0,
             $id
         ]);
+    }
+
+    public static function exists(int $id): bool {
+        $stmt = DB::getConnection()->prepare("SELECT 1 FROM Content WHERE content_id = ?");
+        $stmt->execute([$id]);
+        return (bool)$stmt->fetchColumn();
     }
 
     public static function delete(int $id): bool {
