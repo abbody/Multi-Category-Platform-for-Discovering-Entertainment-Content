@@ -30,12 +30,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     sendResponse('error', null, 'Method not allowed. Use GET.', 405);
 }
 
-$query   = trim((string)($_GET['query'] ?? ''));
-$service = strtolower(trim((string)($_GET['service'] ?? '')));
-
-if ($query === '' || mb_strlen($query) > 200) {
-    sendResponse('error', null, 'A search query between 1 and 200 characters is required.', 400);
-}
+$query   = inText($_GET['query'] ?? '', 200, 'Search query', true);
+$service = strtolower(inText($_GET['service'] ?? '', 20, 'Service'));
 if (!function_exists('curl_init')) {
     sendResponse('error', null, 'PHP cURL extension is not enabled on the server.', 500);
 }

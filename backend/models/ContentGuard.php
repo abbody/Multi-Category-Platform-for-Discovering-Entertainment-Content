@@ -106,6 +106,7 @@ class ContentGuard {
 
     private static function matches(array $terms, string $text): bool {
         if ($text === '') return false;
-        return (bool)preg_match('/(?<![\p{L}\p{N}])(?:' . implode('|', $terms) . ')(?![\p{L}\p{N}])/iu', $text);
+        // !== 0 so a pattern error (e.g. invalid UTF-8 returns false) blocks instead of allowing
+        return preg_match('/(?<![\p{L}\p{N}])(?:' . implode('|', $terms) . ')(?![\p{L}\p{N}])/iu', $text) !== 0;
     }
 }
