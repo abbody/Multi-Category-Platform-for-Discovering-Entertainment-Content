@@ -14,7 +14,7 @@ function validatedContentFields(array $input): array {
         'category_id'      => inCategoryId($input['category_id'] ?? null),
         'genre'            => inText($input['genre'] ?? null, 100, 'Genre', true),
         'summary'          => inText($input['summary'] ?? null, 10000, 'Summary', true),
-        'rating'           => inRating($input['rating'] ?? null) ?? 0.0,
+        'rating'           => inRating($input['rating'] ?? null),
         'release_date'     => inDate($input['release_date'] ?? null, 'Release date', true),
         'seasons_volumes'  => inText($input['seasons_volumes'] ?? null, 100, 'Seasons / volumes') ?: null,
         'cover_image_url'  => inImageUrl($input['cover_image_url'] ?? null, 'Cover image', true),

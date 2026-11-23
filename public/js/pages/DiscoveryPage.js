@@ -74,7 +74,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
 
             // Client side sorting
             if (sortBy === 'rating') {
-                items.sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));
+                // unrated items (null rating) go last
+                items.sort((a, b) => (b.rating == null ? -1 : parseFloat(b.rating)) - (a.rating == null ? -1 : parseFloat(a.rating)));
             } else if (sortBy === 'date') {
                 items.sort((a, b) => new Date(b.release_date) - new Date(a.release_date));
             } else if (sortBy === 'title') {

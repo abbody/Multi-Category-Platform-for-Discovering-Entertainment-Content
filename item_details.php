@@ -206,8 +206,12 @@ if (!empty($item['franchise_key'])) {
                          alt="<?= htmlspecialchars($item['title']) ?>"
                          class="w-full h-full object-cover">
                     <div class="absolute top-4 right-4 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-200 flex items-center gap-1.5 text-amber-500 shadow-md">
+                        <?php if (isset($item['rating'])): ?>
                         <span class="material-symbols-outlined text-base">star</span>
-                        <span class="font-bold text-sm text-slate-900"><?= number_format((float)($item['rating'] ?? 9.0), 1) ?></span>
+                        <span class="font-bold text-sm text-slate-900"><?= number_format((float)$item['rating'], 1) ?></span>
+                        <?php else: ?>
+                        <span class="font-bold text-sm text-slate-500">Not rated</span>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
