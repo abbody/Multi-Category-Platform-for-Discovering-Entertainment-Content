@@ -98,10 +98,12 @@ class ContentGuard {
         return strtoupper((string)($volumeInfo['maturityRating'] ?? '')) === 'MATURE';
     }
 
-    /** Jikan/MAL: rating strings "Rx - Hentai" and "R+ - Mild Nudity". */
+    /** Jikan/MAL: rating "Rx - Hentai" / "R+ - Mild Nudity", or a blocked genre/theme anywhere in the FULL list. */
     public static function jikanIsAdult(array $a): bool {
         $rating = (string)($a['rating'] ?? '');
-        return stripos($rating, 'Rx') === 0 || stripos($rating, 'R+') === 0;
+        if (stripos($rating, 'Rx') === 0 || stripos($rating, 'R+') === 0) return true;
+        $tags = array_merge($a['genres'] ?? [], $a['themes'] ?? [], $a['explicit_genres'] ?? []);
+        return self::isAdult(['genre' => implode(', ', array_column($tags, 'name'))]);
     }
 
     private static function matches(array $terms, string $text): bool {
