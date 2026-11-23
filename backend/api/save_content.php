@@ -27,6 +27,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 validateCsrf();
 $input = getJsonInput();
+inFlatBody($input);
 
 // ---------- Helpers ----------
 

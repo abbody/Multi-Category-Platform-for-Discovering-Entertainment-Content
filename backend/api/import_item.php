@@ -32,6 +32,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 validateCsrf();
 $input = getJsonInput();
+inFlatBody($input);
 
 @set_time_limit(90); // Gemini + up to 4 provider calls
 

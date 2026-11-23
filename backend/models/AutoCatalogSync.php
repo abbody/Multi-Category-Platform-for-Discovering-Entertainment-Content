@@ -165,6 +165,7 @@ GQL;
                     'banner_image_url' => $m['bannerImage'] ?? null,
                     'developer_author' => $creator,
                     'publisher_studio' => $studio,
+                    'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]), // full list, not the 4 kept
                     'is_trending'      => 1,
                     'is_featured'      => 1,
                     'created_by'       => 1
@@ -267,6 +268,7 @@ GQL;
                     'banner_image_url' => $m['bannerImage'] ?? null,
                     'developer_author' => $author,
                     'publisher_studio' => 'Manga Serialization',
+                    'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]),
                     'is_trending'      => 1,
                     'is_featured'      => 1,
                     'created_by'       => 1
@@ -676,6 +678,7 @@ GQL;
                 'banner_image_url' => $m['bannerImage'] ?? null,
                 'developer_author' => cleanAutoText($m['staff']['nodes'][0]['name']['full'] ?? null),
                 'publisher_studio' => cleanAutoText($m['studios']['nodes'][0]['name'] ?? null),
+                'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
