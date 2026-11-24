@@ -148,14 +148,14 @@ function DetailPage({ contentId, onNavigate }) {
                             alt={item.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
-                        <div className="absolute top-4 right-4 bg-surface-container-highest/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-outline-variant/40 flex items-center gap-1.5 text-primary shadow-xl">
+                        <div className="absolute top-4 right-4 bg-[#00E676] text-[#111111] px-3 py-1.5 rounded-full border border-white/60 flex items-center gap-1.5 shadow-xl">
                             {item.rating != null ? (
                                 <>
                                     <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
                                     <span className="font-bold text-sm">{parseFloat(item.rating).toFixed(1)}</span>
                                 </>
                             ) : (
-                                <span className="font-bold text-sm text-on-surface">Not rated</span>
+                                <span className="font-bold text-sm">Not rated</span>
                             )}
                         </div>
                     </div>
