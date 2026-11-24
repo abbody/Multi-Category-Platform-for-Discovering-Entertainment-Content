@@ -1,7 +1,7 @@
 <?php
 /**
  * Unified External Metadata Gateway (Admin only)
- * GET backend/api/search_external.php?service=tmdb|rawg|jikan|books|anime|manga&query=...
+ * GET backend/api/search_external.php?service=tmdb|rawg|books|anime|manga&query=...
  *   anime / manga -> AniList GraphQL (https://graphql.anilist.co, no API key)
  *
  * Routes the search to the selected external API via cURL (keys stay server-side)
@@ -91,7 +91,6 @@ function fetchJson(string $url, string $label, array $headers = []): array {
     if ($httpCode !== 200 || !is_array($decoded)) {
         $msg = $decoded['status_message']        // TMDB
             ?? $decoded['error']['message']      // Google
-            ?? $decoded['message']               // Jikan
             ?? $decoded['error']                 // RAWG
             ?? 'Request failed.';
         if (is_array($msg)) $msg = 'Request failed.';
@@ -376,31 +375,6 @@ GQL;
         }
         break;
 
-    // -------------------------------- ANIME -------------------------------
-    case 'jikan':
-        $categoryName = 'Anime';
-        $json = fetchJson('https://api.jikan.moe/v4/anime?' . http_build_query([
-            'q' => $query, 'limit' => 20, 'sfw' => 'true',
-        ]), 'Jikan');
-
-        foreach ($json['data'] ?? [] as $a) {
-            if (ContentGuard::jikanIsAdult($a)) continue; // adult content is never offered for import
-            $episodes = $a['episodes'] ?? null;
-            $animeSeason = $episodes ? ($episodes > 26 ? ceil($episodes / 24) . " Seasons ({$episodes} Episodes)" : "1 Season ({$episodes} Episodes)") : "1 Season";
-            $results[] = normalized([
-                'external_id'      => $a['mal_id'] ?? '',
-                'title'            => ($a['title_english'] ?? '') ?: ($a['title'] ?? ''),
-                'summary'          => preg_replace('/\[Written by MAL Rewrite\]/i', '', (string)($a['synopsis'] ?? '')),
-                'release_date'     => $a['aired']['from'] ?? '',
-                'cover_image_url'  => $a['images']['jpg']['large_image_url'] ?? ($a['images']['jpg']['image_url'] ?? null),
-                'rating'           => $a['score'] ?? 0,                    // already 0-10
-                'genre'            => joinNames(array_merge($a['genres'] ?? [], $a['themes'] ?? [])),
-                'seasons_volumes'  => $animeSeason,
-                'publisher_studio' => joinNames($a['studios'] ?? [], 3, ', '),
-            ]);
-        }
-        break;
-
     // -------------------------------- NOVELS ------------------------------
     case 'books':
         $categoryName = 'Novel';
@@ -436,7 +410,7 @@ GQL;
         break;
 
     default:
-        sendResponse('error', null, 'Unsupported service. Use one of: tmdb, rawg, jikan, books, anime, manga.', 400);
+        sendResponse('error', null, 'Unsupported service. Use one of: tmdb, rawg, books, anime, manga.', 400);
 }
 
 // Drop rows without a usable title

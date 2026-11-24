@@ -12,7 +12,6 @@
  *   RAWG         - required                                         https://rawg.io/apidocs
  *   GOOGLE_BOOKS - optional (works keyless with a low daily quota) https://console.cloud.google.com/
  *   GEMINI       - required for AI franchise resolver               https://aistudio.google.com/apikey
- *   Jikan (MyAnimeList) needs no key.
  */
 
 // Defense in depth: refuse to run when requested directly (even if .htaccess is bypassed)
