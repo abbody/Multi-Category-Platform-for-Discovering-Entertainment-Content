@@ -6,7 +6,7 @@
  * 1. Validates the admin-selected item (normalized row from search_external.php + category_name).
  * 2. Calls getFranchiseMap() (Gemini) to resolve a shared `franchise_key` + per-media search queries.
  * 3. For every media type whose category is still MISSING for that franchise, fires the external
- *    provider requests in parallel (curl_multi): TMDB (movie), RAWG (game), Jikan/MAL (anime),
+ *    provider requests in parallel (curl_multi): TMDB (movie), RAWG (game),
  *    Google Books (book).
  * 4. Inserts the primary item + the top result of each provider into `Content` in ONE transaction,
  *    all bound to the exact same franchise_key. Existing duplicates are linked instead of re-inserted.

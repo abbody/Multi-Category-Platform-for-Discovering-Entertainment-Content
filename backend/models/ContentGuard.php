@@ -6,7 +6,7 @@
  * so adult material cannot enter the catalog by any route.
  *
  * Checks, in order:
- *  1. an explicit provider flag ($item['is_adult']), set from AniList/TMDB/RAWG/Google Books/Jikan data
+ *  1. an explicit provider flag ($item['is_adult']), set from AniList/TMDB/RAWG/Google Books data
  *  2. blocked genre/tag tokens (e.g. "Hentai", "Erotica", "Ecchi")
  *  3. explicit words in the title
  *  4. explicit words/phrases in the summary
@@ -97,14 +97,6 @@ class ContentGuard {
     /** Google Books: volumeInfo.maturityRating is "MATURE" for adult material. */
     public static function bookIsAdult(array $volumeInfo): bool {
         return strtoupper((string)($volumeInfo['maturityRating'] ?? '')) === 'MATURE';
-    }
-
-    /** Jikan/MAL: rating "Rx - Hentai" / "R+ - Mild Nudity", or a blocked genre/theme anywhere in the FULL list. */
-    public static function jikanIsAdult(array $a): bool {
-        $rating = (string)($a['rating'] ?? '');
-        if (stripos($rating, 'Rx') === 0 || stripos($rating, 'R+') === 0) return true;
-        $tags = array_merge($a['genres'] ?? [], $a['themes'] ?? [], $a['explicit_genres'] ?? []);
-        return self::isAdult(['genre' => implode(', ', array_column($tags, 'name'))]);
     }
 
     private static function matches(array $terms, string $text): bool {
