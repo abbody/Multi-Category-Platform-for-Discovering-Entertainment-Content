@@ -102,8 +102,8 @@ class Suggestion {
             $summary = $overrides['summary'] ?? $suggestion['summary'];
             $releaseDate = $overrides['release_date'] ?? $suggestion['release_date'];
             $seasonsVolumes = $overrides['seasons_volumes'] ?? $suggestion['seasons_volumes'];
-            $devAuthor = !empty($overrides['developer_author']) ? $overrides['developer_author'] : (!empty($suggestion['developer_author']) ? $suggestion['developer_author'] : 'Community Contributor');
-            $pubStudio = !empty($overrides['publisher_studio']) ? $overrides['publisher_studio'] : (!empty($suggestion['publisher_studio']) ? $suggestion['publisher_studio'] : 'Archive Discovery');
+            $devAuthor = !empty($overrides['developer_author']) ? $overrides['developer_author'] : (!empty($suggestion['developer_author']) ? $suggestion['developer_author'] : null);
+            $pubStudio = !empty($overrides['publisher_studio']) ? $overrides['publisher_studio'] : (!empty($suggestion['publisher_studio']) ? $suggestion['publisher_studio'] : null);
 
             $insertStmt = $pdo->prepare("
                 INSERT INTO Content (title, category_id, genre, summary, rating, release_date, seasons_volumes, cover_image_url, developer_author, publisher_studio, is_featured, created_by)
