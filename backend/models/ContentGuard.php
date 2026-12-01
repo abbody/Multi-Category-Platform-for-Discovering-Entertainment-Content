@@ -35,7 +35,7 @@ class ContentGuard {
     private const SUMMARY_TERMS = [
         'hentai', 'porn\w*', 'erotic\w*', 'eroge', 'nsfw', 'sexually explicit', 'explicit sex\w*',
         'x-rated', 'r-?18', 'adults? only', 'adult films?', 'adult videos?', 'incest', 'orgy', 'bdsm', 'milf',
-        'onani\w*', 'masturbat\w*',
+        'onani\w*', 'masturbat\w*', 'partial nudity', 'full nudity', 'sexual content', 'adult game', '18\+',
     ];
 
     /** Returns why the item is blocked, or null if it is allowed. */

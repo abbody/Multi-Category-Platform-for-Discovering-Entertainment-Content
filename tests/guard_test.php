@@ -20,6 +20,9 @@ check('genre Fiction / Erotica',       $blocked(['title' => 'A', 'genre' => 'Fic
 check('explicit word in title',        $blocked(['title' => 'Hentai Clicker', 'genre' => 'Casual']));
 check('"sex" in title',                $blocked(['title' => 'Sex Rider', 'genre' => 'Thriller']));
 check('explicit summary phrase',       $blocked(['title' => 'A', 'genre' => 'Drama', 'summary' => 'A sexually explicit tale.']));
+check('summary "partial nudity"',        $blocked(['title' => 'A', 'genre' => 'Casual', 'summary' => 'Contains partial nudity and sexual content.']));
+check('summary "18+"',                   $blocked(['title' => 'A', 'genre' => 'Casual', 'summary' => 'An 18+ visual novel.']));
+check('"adult" alone in summary allowed', !$blocked(['title' => 'A', 'genre' => 'Drama', 'summary' => 'A young adult coming-of-age story.']));
 check('title "Onani Master Kurosawa"',  $blocked(['title' => 'Onani Master Kurosawa', 'genre' => 'Drama, Romance']));
 check('provider flag is_adult',        $blocked(['title' => 'A', 'genre' => 'Drama', 'is_adult' => true]));
 check('invalid UTF-8 blocks (fail closed)', $blocked(['title' => "Fine \xC3( Story", 'genre' => 'Drama']));
