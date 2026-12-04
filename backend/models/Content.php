@@ -161,32 +161,6 @@ class Content {
         return $stmt->fetchAll();
     }
 
-    public static function create(array $data): int {
-        ContentGuard::assertAllowed($data);
-        $pdo = DB::getConnection();
-        $stmt = $pdo->prepare("
-            INSERT INTO Content (title, category_id, genre, summary, rating, release_date, seasons_volumes, cover_image_url, banner_image_url, developer_author, publisher_studio, is_trending, is_featured, created_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-        $stmt->execute([
-            $data['title'],
-            $data['category_id'],
-            $data['genre'],
-            $data['summary'],
-            $data['rating'] ?? null,
-            $data['release_date'],
-            $data['seasons_volumes'] ?? null,
-            $data['cover_image_url'],
-            $data['banner_image_url'] ?? null,
-            $data['developer_author'] ?? null,
-            $data['publisher_studio'] ?? null,
-            !empty($data['is_trending']) ? 1 : 0,
-            !empty($data['is_featured']) ? 1 : 0,
-            $data['created_by']
-        ]);
-        return (int)$pdo->lastInsertId();
-    }
-
     public static function delete(int $id): bool {
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("DELETE FROM Content WHERE content_id = ?");

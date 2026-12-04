@@ -166,12 +166,6 @@ window.MCD_API = (function() {
                 body: JSON.stringify({ suggestion_id: suggestionId })
             });
         },
-        async createContent(contentData) {
-            return request('admin_content.php?action=create', {
-                method: 'POST',
-                body: JSON.stringify(contentData)
-            });
-        },
         // Automated Catalog Synchronization Engine (Admin)
         async getCatalogSyncStatus() {
             return request('sync_catalog.php?action=status');
