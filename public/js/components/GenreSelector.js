@@ -19,10 +19,9 @@ window.GLOBAL_GENRES = [
     'Fiction', 'Literature', 'Comics & Graphic Novels', 'Biography & Autobiography', 'Family'
 ];
 
-function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", required = false, allowCustom = true }) {
+function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", allowCustom = true }) {
     const [searchTerm, setSearchTerm] = React.useState('');
     const [customGenre, setCustomGenre] = React.useState('');
-    const [isOpen, setIsOpen] = React.useState(false);
 
     // Selected array normalization
     const selectedArray = Array.isArray(selectedGenres) 

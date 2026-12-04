@@ -140,18 +140,6 @@ function inImageUrl($value, string $label, bool $required = false): string {
     return $v;
 }
 
-/** Boolean flag: accepts true/false/1/0/"1"/"0"/absent. */
-function inFlag($value, string $label): int {
-    if ($value === null || $value === false || $value === 0 || $value === '0' || $value === '') {
-        return 0;
-    }
-    if ($value === true || $value === 1 || $value === '1') {
-        return 1;
-    }
-    inputError("{$label} must be true or false.");
-    return 0;
-}
-
 /** Ends the request with a 400 if the item (title/genre/summary...) is adult content. */
 function inNoAdultContent(array $item): void {
     require_once __DIR__ . '/../models/ContentGuard.php';

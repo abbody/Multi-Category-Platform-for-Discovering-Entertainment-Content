@@ -9,11 +9,9 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
     const [searchQuery, setSearchQuery] = React.useState(initialQuery);
     const [selectedCategory, setSelectedCategory] = React.useState(initialCategory || 'All');
     const [selectedGenres, setSelectedGenres] = React.useState([]);
-    const [sortBy, setSortBy] = React.useState('rating');
     const [categories, setCategories] = React.useState([]);
     const [results, setResults] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
-    const [genreSearch, setGenreSearch] = React.useState('');
     const [showAllGenres, setShowAllGenres] = React.useState(false);
     const [currentPage, setCurrentPage] = React.useState(1);
 
@@ -23,11 +21,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
 
     const allGenresList = (availableGenres && availableGenres.length > 0)
         ? availableGenres
-        : (window.GLOBAL_GENRES || [
-            'Action', 'Fantasy', 'Drama', 'Adventure', 'Comedy', 'Romance', 'Sci-Fi',
-            'Mystery', 'Thriller', 'Horror', 'Supernatural', 'Psychological', 'Crime',
-            'Slice of Life', 'Animation', 'Mecha', 'Sports', 'RPG', 'Shooter', 'Strategy'
-        ]);
+        : window.GLOBAL_GENRES;
 
     const fetchCategories = async () => {
         try {
@@ -72,15 +66,8 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
             const res = await MCD_API.search(searchQuery, catParam, genreParam);
             let items = res.data?.items || [];
 
-            // Client side sorting
-            if (sortBy === 'rating') {
-                // unrated items (null rating) go last
-                items.sort((a, b) => (b.rating == null ? -1 : parseFloat(b.rating)) - (a.rating == null ? -1 : parseFloat(a.rating)));
-            } else if (sortBy === 'date') {
-                items.sort((a, b) => new Date(b.release_date) - new Date(a.release_date));
-            } else if (sortBy === 'title') {
-                items.sort((a, b) => a.title.localeCompare(b.title));
-            }
+            // Highest rated first; unrated items (null rating) go last
+            items.sort((a, b) => (b.rating == null ? -1 : parseFloat(b.rating)) - (a.rating == null ? -1 : parseFloat(a.rating)));
 
             setResults(items);
             setCurrentPage(1);
@@ -101,18 +88,14 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
 
     React.useEffect(() => {
         performSearch();
-    }, [selectedCategory, selectedGenres, sortBy]);
+    }, [selectedCategory, selectedGenres]);
 
     const handleSearchSubmit = (e) => {
         e.preventDefault();
         performSearch();
     };
 
-    const visibleGenres = allGenresList.filter(g =>
-        g.toLowerCase().includes(genreSearch.toLowerCase())
-    );
-
-    const displayedGenres = showAllGenres ? visibleGenres : visibleGenres.slice(0, 18);
+    const displayedGenres = showAllGenres ? allGenresList : allGenresList.slice(0, 18);
 
     // Pagination calculations
     const totalItems = results.length;
@@ -265,13 +248,13 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
                             );
                         })}
 
-                        {visibleGenres.length > 18 && (
+                        {allGenresList.length > 18 && (
                             <button
                                 type="button"
                                 onClick={() => setShowAllGenres(!showAllGenres)}
                                 className="px-3 py-1.5 rounded-lg bg-surface-container-highest text-primary text-xs font-bold hover:bg-surface-bright transition-all"
                             >
-                                {showAllGenres ? 'Show Less' : `+${visibleGenres.length - 18} More Genres`}
+                                {showAllGenres ? 'Show Less' : `+${allGenresList.length - 18} More Genres`}
                             </button>
                         )}
                     </div>
