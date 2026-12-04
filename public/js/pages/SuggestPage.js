@@ -279,8 +279,9 @@ function SuggestPage({ onNavigate }) {
                                 type="text"
                                 required
                                 value={formData.seasons_volumes}
-                                onChange={(e) => setFormData({ ...formData, seasons_volumes: e.target.value })}
-                                placeholder="e.g. 4 Volumes / 12 Episodes"
+                                inputMode="numeric"
+                                onChange={(e) => setFormData({ ...formData, seasons_volumes: e.target.value.replace(/[^0-9]/g, '') })}
+                                placeholder="e.g. 12"
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-3 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
                         </div>

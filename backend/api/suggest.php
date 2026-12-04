@@ -17,6 +17,9 @@ switch ($action) {
         $summary = inText($input['summary'] ?? null, 10000, 'Summary', true);
         $releaseDate = inDate($input['release_date'] ?? null, 'Release date', true);
         $seasonsVolumes = inText($input['seasons_volumes'] ?? null, 100, 'Volumes / episodes', true);
+        if (!preg_match('/^[0-9]{1,6}$/', $seasonsVolumes)) {
+            inputError('Volumes / episodes must be a number only.');
+        }
         $developerAuthor = inText($input['developer_author'] ?? null, 150, 'Author / developer / director', true);
         $publisherStudio = inText($input['publisher_studio'] ?? null, 150, 'Publisher / studio / label', true);
         // Names only: no digits allowed in the author or publisher
