@@ -314,13 +314,6 @@ function AdminDashboardPage({ onNavigate }) {
                                                 <button
                                                     onClick={() => {
                                                         setSelectedItem(s);
-                                                        setApprovalOverrides({
-                                                            rating: s.rating || '9.0',
-                                                            cover_image_url: s.cover_image_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
-                                                            developer_author: s.developer_author || 'Community Contributor',
-                                                            publisher_studio: s.publisher_studio || 'Archive Discovery'
-                                                        });
-                                                        setApprovalImagePreview(s.cover_image_url || '');
                                                         setActionModal('approve');
                                                     }}
                                                     className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95"
