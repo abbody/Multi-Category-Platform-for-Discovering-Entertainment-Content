@@ -3,8 +3,8 @@ require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../models/Content.php';
 require_once __DIR__ . '/../models/AutoCatalogSync.php';
 
-$action = $_GET['action'] ?? 'list';
-$id = !empty($_GET['id']) ? (int)$_GET['id'] : null;
+$action = inText($_GET['action'] ?? 'list', 30, 'Action');
+$id = inInt($_GET['id'] ?? null, 1, 2147483647, 'Content id');
 
 // Lightweight daily heartbeat: keeps MCD fresh every single day
 if ($action === 'trending' || $action === 'categories') {
@@ -29,7 +29,7 @@ switch ($action) {
         break;
 
     case 'genres':
-        $categoryName = trim($_GET['category'] ?? '');
+        $categoryName = inText($_GET['category'] ?? '', 50, 'Category');
         $genres = Content::getDistinctGenres($categoryName);
         sendResponse('success', $genres, 'Genres loaded.');
         break;
@@ -39,7 +39,6 @@ switch ($action) {
         sendResponse('success', $items, 'Trending items loaded.');
         break;
 
-    case 'featured':
     case 'recommended':
         $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
         $items = Content::getPersonalizedRecommendations($userId, 6);
@@ -48,8 +47,8 @@ switch ($action) {
 
     case 'list':
     default:
-        $categoryName = trim($_GET['category'] ?? '');
-        $limit = !empty($_GET['limit']) ? (int)$_GET['limit'] : 50;
+        $categoryName = inText($_GET['category'] ?? '', 50, 'Category');
+        $limit = inInt($_GET['limit'] ?? null, 1, 200, 'Limit') ?? 50;
         $items = Content::getAll([
             'category_name' => $categoryName,
             'limit' => $limit

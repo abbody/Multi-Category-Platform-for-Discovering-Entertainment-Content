@@ -18,14 +18,6 @@ class User {
         return $user ?: null;
     }
 
-    public static function findByFacebookId(string $facebookId): ?array {
-        $pdo = DB::getConnection();
-        $stmt = $pdo->prepare("SELECT * FROM User WHERE facebook_id = ?");
-        $stmt->execute([$facebookId]);
-        $user = $stmt->fetch();
-        return $user ?: null;
-    }
-
     public static function create(string $email, string $displayName, string $password, string $role = 'User', ?string $facebookId = null, ?string $avatarUrl = null): array {
         $pdo = DB::getConnection();
         $hash = password_hash($password, PASSWORD_BCRYPT);

@@ -67,22 +67,6 @@ function AuthProvider({ children }) {
         return res.data.user;
     };
 
-    const facebookLogin = async (mockData = null) => {
-        // Facebook OAuth Flow / Simulation
-        const fbUser = mockData || {
-            facebookId: 'fb_' + Math.floor(1000000000 + Math.random() * 9000000000),
-            email: 'facebook.user@mcd.local',
-            displayName: 'Community Scholar (FB)',
-            avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80'
-        };
-
-        const res = await MCD_API.facebookLogin(fbUser.facebookId, fbUser.email, fbUser.displayName, fbUser.avatarUrl);
-        setUser(res.data.user);
-        await loadLibrary();
-        showToast(`Signed in with Facebook as ${res.data.user.display_name}!`);
-        return res.data.user;
-    };
-
     const logout = async () => {
         await MCD_API.logout();
         setUser(null);
@@ -125,7 +109,6 @@ function AuthProvider({ children }) {
         showToast,
         login,
         register,
-        facebookLogin,
         logout,
         toggleBookmark,
         isBookmarked,

@@ -14,7 +14,7 @@ function SuggestPage({ onNavigate }) {
         genre: '',
         developer_author: '',
         publisher_studio: '',
-        rating: '9.0',
+        rating: '',
         summary: '',
         release_date: '',
         seasons_volumes: '',
@@ -92,8 +92,21 @@ function SuggestPage({ onNavigate }) {
             return;
         }
 
-        if (!formData.title.trim() || !formData.genre.trim() || !formData.summary.trim()) {
-            showToast('Please fill in Title, Genre, and Archival Summary.', 'error');
+        // Every section must be filled before the suggestion can be submitted
+        const missing = [
+            [formData.title, 'Media Title'],
+            [formData.category_id, 'Category'],
+            [formData.genre, 'Genres'],
+            [formData.developer_author, 'Author / Developer / Director'],
+            [formData.publisher_studio, 'Publisher / Studio / Label'],
+            [formData.release_date, 'Release Date'],
+            [formData.seasons_volumes, 'Volumes / Episodes'],
+            [formData.rating, 'Item Rating'],
+            [imageFile || formData.cover_image_url, 'Cover Photo'],
+            [formData.summary, 'Archival Summary'],
+        ].filter(([value]) => !String(value ?? '').trim()).map(([, label]) => label);
+        if (missing.length) {
+            showToast(`Please fill in: ${missing.join(', ')}.`, 'error');
             return;
         }
 
@@ -110,7 +123,7 @@ function SuggestPage({ onNavigate }) {
 
             const payload = {
                 ...formData,
-                cover_image_url: finalImageUrl || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80'
+                cover_image_url: finalImageUrl
             };
 
             const res = await MCD_API.submitSuggestion(payload);
@@ -127,7 +140,7 @@ function SuggestPage({ onNavigate }) {
                 genre: '',
                 developer_author: '',
                 publisher_studio: '',
-                rating: '9.0',
+                rating: '',
                 summary: '',
                 release_date: '',
                 seasons_volumes: '',
@@ -205,6 +218,7 @@ function SuggestPage({ onNavigate }) {
                         onChange={(genres) => setFormData({ ...formData, genre: genres.join(' / ') })}
                         label="Primary Genres / Tags *"
                         required={true}
+                        allowCustom={false}
                     />
 
                     {/* Author/Developer & Publisher/Studio */}
@@ -212,12 +226,13 @@ function SuggestPage({ onNavigate }) {
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-sm text-primary">person_outline</span>
-                                <span>Author / Developer / Director</span>
+                                <span>Author / Developer / Director *</span>
                             </label>
                             <input
                                 type="text"
+                                required
                                 value={formData.developer_author}
-                                onChange={(e) => setFormData({ ...formData, developer_author: e.target.value })}
+                                onChange={(e) => setFormData({ ...formData, developer_author: e.target.value.replace(/\p{Nd}/gu, '') })}
                                 placeholder="e.g. Hidetaka Miyazaki / Studio Trigger / Denis Villeneuve"
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-4 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
@@ -226,12 +241,13 @@ function SuggestPage({ onNavigate }) {
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-sm text-primary">apartment</span>
-                                <span>Publisher / Studio / Label</span>
+                                <span>Publisher / Studio / Label *</span>
                             </label>
                             <input
                                 type="text"
+                                required
                                 value={formData.publisher_studio}
-                                onChange={(e) => setFormData({ ...formData, publisher_studio: e.target.value })}
+                                onChange={(e) => setFormData({ ...formData, publisher_studio: e.target.value.replace(/\p{Nd}/gu, '') })}
                                 placeholder="e.g. FromSoftware / CD Projekt / Warner Bros."
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-4 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
@@ -242,10 +258,13 @@ function SuggestPage({ onNavigate }) {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                                Release Date
+                                Release Date *
                             </label>
                             <input
                                 type="date"
+                                required
+                                min="1800-01-01"
+                                max="2100-12-31"
                                 value={formData.release_date}
                                 onChange={(e) => setFormData({ ...formData, release_date: e.target.value })}
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-3 py-3 rounded-xl text-sm text-on-surface outline-none transition-all"
@@ -254,21 +273,23 @@ function SuggestPage({ onNavigate }) {
 
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                                Volumes / Format / Episodes
+                                Volumes / Episodes *
                             </label>
                             <input
                                 type="text"
+                                required
                                 value={formData.seasons_volumes}
-                                onChange={(e) => setFormData({ ...formData, seasons_volumes: e.target.value })}
-                                placeholder="e.g. 10 Episodes / 4 Vols"
+                                inputMode="numeric"
+                                onChange={(e) => setFormData({ ...formData, seasons_volumes: e.target.value.replace(/[^0-9]/g, '') })}
+                                placeholder="e.g. 12"
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-3 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
                         </div>
 
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center justify-between">
-                                <span>Item Rating</span>
-                                <span className="text-primary font-bold">{parseFloat(formData.rating || 9.0).toFixed(1)} / 10</span>
+                                <span>Item Rating *</span>
+                                <span className="text-primary font-bold">{formData.rating === '' ? '–' : parseFloat(formData.rating).toFixed(1)} / 10</span>
                             </label>
                             <div className="flex items-center gap-2 bg-surface-container-highest border border-outline-variant/30 rounded-xl px-3 py-2.5">
                                 <span className="material-symbols-outlined text-primary text-base" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
@@ -277,6 +298,8 @@ function SuggestPage({ onNavigate }) {
                                     step="0.1"
                                     min="0.0"
                                     max="10.0"
+                                    required
+                                    placeholder="0.0 - 10.0"
                                     value={formData.rating}
                                     onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
                                     className="w-full bg-transparent border-none text-sm font-bold text-on-surface outline-none"
@@ -289,7 +312,7 @@ function SuggestPage({ onNavigate }) {
                     <div className="space-y-3">
                         <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
                             <span className="material-symbols-outlined text-sm text-primary">add_photo_alternate</span>
-                            <span>Cover Photo (from Device)</span>
+                            <span>Cover Photo (from Device) *</span>
                         </label>
 
                         <div>

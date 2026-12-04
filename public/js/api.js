@@ -52,13 +52,6 @@ window.MCD_API = (function() {
     }
 
     return {
-        setCsrfToken(token) {
-            csrfToken = token;
-        },
-        getCsrfToken() {
-            return csrfToken;
-        },
-
         // Auth
         async checkAuth() {
             return request('auth.php?action=status');
@@ -73,12 +66,6 @@ window.MCD_API = (function() {
             return request('auth.php?action=register', {
                 method: 'POST',
                 body: JSON.stringify({ display_name: displayName, email, password })
-            });
-        },
-        async facebookLogin(facebookId, email, displayName, avatarUrl) {
-            return request('auth.php?action=facebook_login', {
-                method: 'POST',
-                body: JSON.stringify({ facebook_id: facebookId, email, display_name: displayName, avatar_url: avatarUrl })
             });
         },
         async logout() {
@@ -96,15 +83,8 @@ window.MCD_API = (function() {
         async getTrending() {
             return request('content.php?action=trending');
         },
-        async getFeatured() {
-            return request(`content.php?action=recommended&_t=${Date.now()}`);
-        },
         async getRecommended() {
             return request(`content.php?action=recommended&_t=${Date.now()}`);
-        },
-        async getContentList(category = '', limit = 50) {
-            const query = category ? `&category=${encodeURIComponent(category)}` : '';
-            return request(`content.php?action=list${query}&limit=${limit}`);
         },
         async getContentDetail(id) {
             return request(`content.php?action=detail&id=${id}`);
@@ -168,22 +148,16 @@ window.MCD_API = (function() {
             if (categoryId) params.append('category_id', categoryId);
             return request(`admin_suggestions.php?action=list&${params.toString()}`);
         },
-        async approveSuggestion(suggestionId, overrides = {}) {
+        async approveSuggestion(suggestionId) {
             return request('admin_suggestions.php?action=approve', {
                 method: 'POST',
-                body: JSON.stringify({ suggestion_id: suggestionId, overrides })
+                body: JSON.stringify({ suggestion_id: suggestionId })
             });
         },
         async rejectSuggestion(suggestionId, rejectionReason) {
             return request('admin_suggestions.php?action=reject', {
                 method: 'POST',
                 body: JSON.stringify({ suggestion_id: suggestionId, rejection_reason: rejectionReason })
-            });
-        },
-        async updateSuggestion(suggestionId, data) {
-            return request('admin_suggestions.php?action=update', {
-                method: 'POST',
-                body: JSON.stringify({ suggestion_id: suggestionId, ...data })
             });
         },
         async deleteSuggestion(suggestionId) {
@@ -198,44 +172,6 @@ window.MCD_API = (function() {
                 body: JSON.stringify(contentData)
             });
         },
-        async updateContent(contentData) {
-            return request('admin_content.php?action=update', {
-                method: 'POST',
-                body: JSON.stringify(contentData)
-            });
-        },
-        async deleteContent(contentId) {
-            return request('admin_content.php?action=delete', {
-                method: 'POST',
-                body: JSON.stringify({ content_id: contentId })
-            });
-        },
-
-        // External Metadata Import (Admin) - API keys stay on the server
-        async searchExternal(query, service) {
-            const params = new URLSearchParams({ query, service });
-            return request(`search_external.php?${params.toString()}`);
-        },
-        async importExternalContent(item, categoryName) {
-            // AI auto-cascade import: resolves franchise_key via Gemini and pulls related media
-            return request('import_item.php', {
-                method: 'POST',
-                body: JSON.stringify({
-                    category_name: categoryName,
-                    title: item.title,
-                    summary: item.summary,
-                    release_date: item.release_date,
-                    cover_image_url: item.cover_image_url,
-                    banner_image_url: item.banner_image_url,
-                    rating: item.rating,
-                    genre: item.genre,
-                    seasons_volumes: item.seasons_volumes,
-                    developer_author: item.developer_author,
-                    publisher_studio: item.publisher_studio
-                })
-            });
-        },
-
         // Automated Catalog Synchronization Engine (Admin)
         async getCatalogSyncStatus() {
             return request('sync_catalog.php?action=status');

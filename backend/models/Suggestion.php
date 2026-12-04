@@ -51,6 +51,7 @@ class Suggestion {
     }
 
     public static function create(array $data): int {
+        ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             INSERT INTO Suggestion (submitter_id, title, category_id, genre, summary, rating, release_date, seasons_volumes, developer_author, publisher_studio, cover_image_url, status)
@@ -78,24 +79,31 @@ class Suggestion {
      * - Updates Suggestion status to 'Approved' and links content_id
      * - Rolls back on failure
      */
-    public static function approve(int $suggestionId, int $reviewerId, array $overrides = []): ?int {
+    public static function approve(int $suggestionId, int $reviewerId): ?int {
         $pdo = DB::getConnection();
         $suggestion = self::findById($suggestionId);
         if (!$suggestion || $suggestion['status'] !== 'Pending') {
             return null;
         }
 
+        // Never publish adult content; the suggestion is published exactly as submitted
+        ContentGuard::assertAllowed([
+            'title'   => $suggestion['title'],
+            'genre'   => $suggestion['genre'],
+            'summary' => $suggestion['summary'],
+        ]);
+
         $pdo->beginTransaction();
         try {
             // 1. Insert into Content
-            $coverUrl = !empty($overrides['cover_image_url']) ? $overrides['cover_image_url'] : ($suggestion['cover_image_url'] ?: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80');
-            $rating = isset($overrides['rating']) ? (float)$overrides['rating'] : (!empty($suggestion['rating']) ? (float)$suggestion['rating'] : 9.0);
-            $genre = $overrides['genre'] ?? $suggestion['genre'];
-            $summary = $overrides['summary'] ?? $suggestion['summary'];
-            $releaseDate = $overrides['release_date'] ?? $suggestion['release_date'];
-            $seasonsVolumes = $overrides['seasons_volumes'] ?? $suggestion['seasons_volumes'];
-            $devAuthor = !empty($overrides['developer_author']) ? $overrides['developer_author'] : (!empty($suggestion['developer_author']) ? $suggestion['developer_author'] : 'Community Contributor');
-            $pubStudio = !empty($overrides['publisher_studio']) ? $overrides['publisher_studio'] : (!empty($suggestion['publisher_studio']) ? $suggestion['publisher_studio'] : 'Archive Discovery');
+            $coverUrl = $suggestion['cover_image_url'] ?: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80';
+            $rating = !empty($suggestion['rating']) ? (float)$suggestion['rating'] : 9.0;
+            $genre = $suggestion['genre'];
+            $summary = $suggestion['summary'];
+            $releaseDate = $suggestion['release_date'];
+            $seasonsVolumes = $suggestion['seasons_volumes'];
+            $devAuthor = !empty($suggestion['developer_author']) ? $suggestion['developer_author'] : null;
+            $pubStudio = !empty($suggestion['publisher_studio']) ? $suggestion['publisher_studio'] : null;
 
             $insertStmt = $pdo->prepare("
                 INSERT INTO Content (title, category_id, genre, summary, rating, release_date, seasons_volumes, cover_image_url, developer_author, publisher_studio, is_featured, created_by)
@@ -140,86 +148,6 @@ class Suggestion {
             WHERE suggestion_id = ?
         ");
         return $stmt->execute([$reviewerId, $reason, $suggestionId]);
-    }
-
-    /**
-     * Update a suggestion (Pending, Approved, or Rejected).
-     * If already approved, also synchronizes the linked Content record.
-     */
-    public static function update(int $suggestionId, array $data): bool {
-        $pdo = DB::getConnection();
-        $suggestion = self::findById($suggestionId);
-        if (!$suggestion) {
-            return false;
-        }
-
-        $title = !empty($data['title']) ? trim($data['title']) : $suggestion['title'];
-        $categoryId = !empty($data['category_id']) ? (int)$data['category_id'] : (int)$suggestion['category_id'];
-        $genre = isset($data['genre']) ? trim($data['genre']) : $suggestion['genre'];
-        $summary = isset($data['summary']) ? trim($data['summary']) : $suggestion['summary'];
-        $rating = isset($data['rating']) ? (float)$data['rating'] : (float)$suggestion['rating'];
-        $releaseDate = !empty($data['release_date']) ? trim($data['release_date']) : $suggestion['release_date'];
-        $seasonsVolumes = array_key_exists('seasons_volumes', $data) ? $data['seasons_volumes'] : $suggestion['seasons_volumes'];
-        $developerAuthor = array_key_exists('developer_author', $data) ? $data['developer_author'] : $suggestion['developer_author'];
-        $publisherStudio = array_key_exists('publisher_studio', $data) ? $data['publisher_studio'] : $suggestion['publisher_studio'];
-        $coverImageUrl = !empty($data['cover_image_url']) ? trim($data['cover_image_url']) : $suggestion['cover_image_url'];
-
-        $pdo->beginTransaction();
-        try {
-            $stmt = $pdo->prepare("
-                UPDATE Suggestion 
-                SET title = ?, category_id = ?, genre = ?, summary = ?, rating = ?, 
-                    release_date = ?, seasons_volumes = ?, developer_author = ?, publisher_studio = ?, 
-                    cover_image_url = ?
-                WHERE suggestion_id = ?
-            ");
-            $stmt->execute([
-                $title,
-                $categoryId,
-                $genre,
-                $summary,
-                $rating,
-                $releaseDate,
-                $seasonsVolumes,
-                $developerAuthor,
-                $publisherStudio,
-                $coverImageUrl,
-                $suggestionId
-            ]);
-
-            // Sync with Content if linked
-            $contentId = !empty($suggestion['content_id']) ? (int)$suggestion['content_id'] : null;
-            if (!$contentId && $suggestion['status'] === 'Approved') {
-                $findStmt = $pdo->prepare("SELECT content_id FROM Content WHERE title = ? AND category_id = ? LIMIT 1");
-                $findStmt->execute([$suggestion['title'], $suggestion['category_id']]);
-                $matched = $findStmt->fetch();
-                if ($matched) {
-                    $contentId = (int)$matched['content_id'];
-                    $pdo->prepare("UPDATE Suggestion SET content_id = ? WHERE suggestion_id = ?")->execute([$contentId, $suggestionId]);
-                }
-            }
-
-            if ($contentId) {
-                Content::update($contentId, [
-                    'title' => $title,
-                    'category_id' => $categoryId,
-                    'genre' => $genre,
-                    'summary' => $summary,
-                    'rating' => $rating,
-                    'release_date' => $releaseDate,
-                    'seasons_volumes' => $seasonsVolumes,
-                    'cover_image_url' => $coverImageUrl ?: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
-                    'developer_author' => $developerAuthor,
-                    'publisher_studio' => $publisherStudio
-                ]);
-            }
-
-            $pdo->commit();
-            return true;
-        } catch (Exception $e) {
-            $pdo->rollBack();
-            throw $e;
-        }
     }
 
     /**

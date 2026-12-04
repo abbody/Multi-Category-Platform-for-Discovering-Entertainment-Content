@@ -19,7 +19,7 @@ window.GLOBAL_GENRES = [
     'Fiction', 'Literature', 'Comics & Graphic Novels', 'Biography & Autobiography', 'Family'
 ];
 
-function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", required = false }) {
+function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", required = false, allowCustom = true }) {
     const [searchTerm, setSearchTerm] = React.useState('');
     const [customGenre, setCustomGenre] = React.useState('');
     const [isOpen, setIsOpen] = React.useState(false);
@@ -118,7 +118,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
                 </div>
 
                 {/* Genre Pills List */}
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                <div className="flex flex-wrap gap-1.5">
                     {filteredGenres.map(genre => {
                         const isSelected = selectedArray.includes(genre);
                         return (
@@ -142,6 +142,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
                 </div>
 
                 {/* Optional Custom Tag Input */}
+                {allowCustom && (
                 <div className="pt-2 border-t border-outline-variant/15 flex items-center gap-2">
                     <input
                         type="text"
@@ -165,6 +166,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
                         + Add Tag
                     </button>
                 </div>
+                )}
             </div>
         </div>
     );
