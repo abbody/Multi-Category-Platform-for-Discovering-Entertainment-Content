@@ -12,7 +12,7 @@ This document registers **Version 1.4** as the official stable milestone release
   * **Presentation Tier:** Single-Page Application (SPA) built with React 18, Babel standalone, TailwindCSS, Manrope/Inter typography, responsive carousels, and standalone PHP detail viewing.
   * **Application Tier:** PHP 8.3 Modular REST API with pure cURL integrations (no Composer SDK dependencies), Google Gemini API franchise resolving, parallel provider cascade, and CSRF protection.
   * **Data Tier:** MySQL `mcd_db` with relational integrity, `franchise_key` indexing, `items` compatibility view, and SQLite local fallback.
-* **Database Snapshot:** [`database/mcd_db_v1.4_snapshot.sql`](file:///c:/wamp64/www/FYP/database/mcd_db_v1.4_snapshot.sql) (Complete schemas, active admin/user accounts, relationships, and 2,680+ verified catalog records)
+* **Database Snapshot:** `database/mcd_db_v1.4_snapshot.sql` (removed from the working tree later; restore it with `git show be65329:database/mcd_db_v1.4_snapshot.sql`). Complete schemas, active admin/user accounts, relationships, and 2,680+ verified catalog records.
 * **Standalone Backup Archive:** [`backups/MCD_Version_1.4_Safe_Backup.zip`](file:///c:/wamp64/www/FYP/backups/MCD_Version_1.4_Safe_Backup.zip)
 
 ---
@@ -44,7 +44,7 @@ This document registers **Version 1.4** as the official stable milestone release
   * Preserved full multi-genre tag filtering across discovery and search.
   * Streamlined header and subheader typography across detail and discovery views by eliminating redundant marketing and placeholder text.
 * **Disqus Discussion Integration**:
-  * Standalone detail view (`item_details.php`) and SPA (`DetailPage.js`) maintain page-specific thread identifiers to isolate user comments per title.
+  * The SPA (`DetailPage.js`) maintains page-specific thread identifiers to isolate user comments per title. (The standalone `item_details.php` page was removed later.)
 
 ---
 

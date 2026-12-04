@@ -4,7 +4,7 @@
  */
 
 function SignUpPage({ onNavigate }) {
-    const { register, facebookLogin, showToast } = useAuth();
+    const { register, showToast } = useAuth();
     const [displayName, setDisplayName] = React.useState('');
     const [email, setEmail] = React.useState('');
     const [password, setPassword] = React.useState('');

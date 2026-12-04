@@ -148,9 +148,15 @@ function DetailPage({ contentId, onNavigate }) {
                             alt={item.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
-                        <div className="absolute top-4 right-4 bg-surface-container-highest/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-outline-variant/40 flex items-center gap-1.5 text-primary shadow-xl">
-                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                            <span className="font-bold text-sm">{parseFloat(item.rating || 9.0).toFixed(1)}</span>
+                        <div className="absolute top-4 right-4 bg-[#00E676] text-[#111111] px-3 py-1.5 rounded-full border border-white/60 flex items-center gap-1.5 shadow-xl">
+                            {item.rating != null ? (
+                                <>
+                                    <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                                    <span className="font-bold text-sm">{parseFloat(item.rating).toFixed(1)}</span>
+                                </>
+                            ) : (
+                                <span className="font-bold text-sm">Not rated</span>
+                            )}
                         </div>
                     </div>
 
@@ -204,49 +210,22 @@ function DetailPage({ contentId, onNavigate }) {
 
                     {/* Metadata Grid Specs */}
                     {(() => {
-                        const cat = (item.category_name || '').toLowerCase();
-                        let seasonVal = item.seasons_volumes;
-                        let authorVal = item.developer_author;
-                        let pubVal = item.publisher_studio;
-
-                        if (!seasonVal) {
-                            if (cat.includes('game')) seasonVal = '1 Season (Base Game)';
-                            else if (cat.includes('movie')) seasonVal = '1 Season (Feature Film)';
-                            else if (cat.includes('anime')) seasonVal = '1 Season';
-                            else if (cat.includes('novel') || cat.includes('manga')) seasonVal = '1 Volume';
-                            else seasonVal = '1 Season';
-                        }
-
-                        if (!authorVal) {
-                            if (cat.includes('game')) authorVal = 'Game Development Studio';
-                            else if (cat.includes('movie')) authorVal = 'Cinematic Production Team';
-                            else if (cat.includes('anime')) authorVal = 'Original Creator / Manga';
-                            else if (cat.includes('novel') || cat.includes('manga')) authorVal = 'Author / Writer';
-                            else authorVal = 'Creator Studio';
-                        }
-
-                        if (!pubVal) {
-                            if (cat.includes('game')) pubVal = 'Game Publisher';
-                            else if (cat.includes('movie')) pubVal = 'Cinema Studio / Distributor';
-                            else if (cat.includes('anime')) pubVal = 'Animation Studio';
-                            else if (cat.includes('novel') || cat.includes('manga')) pubVal = 'Publishing House';
-                            else pubVal = 'Publisher';
-                        }
+                        // Show only what the source gave us; never invent a creator, studio or season text
+                        const specs = [
+                            ['Season / Volume', item.seasons_volumes],
+                            ['Author / Studio', item.developer_author],
+                            ['Publisher', item.publisher_studio],
+                        ].filter(([, value]) => value);
+                        if (specs.length === 0) return null;
 
                         return (
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
-                                    <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">Season / Volume</span>
-                                    <p className="font-bold text-sm text-on-surface truncate" title={seasonVal}>{seasonVal}</p>
-                                </div>
-                                <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
-                                    <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">Author / Studio</span>
-                                    <p className="font-bold text-sm text-on-surface truncate" title={authorVal}>{authorVal}</p>
-                                </div>
-                                <div className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
-                                    <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">Publisher</span>
-                                    <p className="font-bold text-sm text-on-surface truncate" title={pubVal}>{pubVal}</p>
-                                </div>
+                                {specs.map(([label, value]) => (
+                                    <div key={label} className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 space-y-1">
+                                        <span className="text-[11px] uppercase tracking-wider text-primary/80 font-bold">{label}</span>
+                                        <p className="font-bold text-sm text-on-surface truncate" title={value}>{value}</p>
+                                    </div>
+                                ))}
                             </div>
                         );
                     })()}

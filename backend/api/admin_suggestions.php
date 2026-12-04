@@ -29,11 +29,13 @@ switch ($action) {
         }
 
         try {
-            $newContentId = Suggestion::approve($suggestionId, (int)$admin['user_id'], $input['overrides'] ?? []);
+            $newContentId = Suggestion::approve($suggestionId, (int)$admin['user_id']);
             if (!$newContentId) {
                 sendResponse('error', null, 'Suggestion could not be approved or is not in Pending status.', 400);
             }
             sendResponse('success', ['content_id' => $newContentId], 'Suggestion approved and published to catalog successfully.');
+        } catch (AdultContentException $e) {
+            sendResponse('error', null, $e->getMessage() . ' Reject this suggestion instead.', 400);
         } catch (Exception $e) {
             sendResponse('error', null, 'Transaction failed: ' . $e->getMessage(), 500);
         }
@@ -54,33 +56,6 @@ switch ($action) {
             sendResponse('error', null, 'Failed to update suggestion status.', 500);
         }
         sendResponse('success', null, 'Suggestion marked as rejected.');
-        break;
-
-    case 'update':
-        validateCsrf();
-        $input = getJsonInput();
-        $suggestionId = !empty($input['suggestion_id']) ? (int)$input['suggestion_id'] : 0;
-        if (!$suggestionId) {
-            sendResponse('error', null, 'Suggestion ID is required.', 400);
-        }
-
-        $existing = Suggestion::findById($suggestionId);
-        if (!$existing) {
-            sendResponse('error', null, 'Suggestion not found.', 404);
-        }
-        if ($existing['status'] !== 'Approved') {
-            sendResponse('error', null, 'An item can only be edited after it has been added to the system (Approved).', 400);
-        }
-
-        try {
-            $ok = Suggestion::update($suggestionId, $input);
-            if (!$ok) {
-                sendResponse('error', null, 'Update failed.', 500);
-            }
-            sendResponse('success', null, 'Suggestion updated successfully.');
-        } catch (Exception $e) {
-            sendResponse('error', null, 'Update failed: ' . $e->getMessage(), 500);
-        }
         break;
 
     case 'delete':

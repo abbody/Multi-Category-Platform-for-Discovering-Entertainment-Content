@@ -29,10 +29,14 @@ function MediaCard({ item, onNavigate, onToggleBookmark, isBookmarked }) {
                         <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-[10px] uppercase tracking-widest font-bold">
                             {item.category_name || item.genre || 'Media'}
                         </span>
-                        <div className="flex items-center gap-1 text-primary">
-                            <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                            <span className="text-sm font-semibold">{parseFloat(item.rating || 9.0).toFixed(1)}</span>
-                        </div>
+                        {item.rating != null ? (
+                            <div className="flex items-center gap-1 text-primary">
+                                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                                <span className="text-sm font-semibold">{parseFloat(item.rating).toFixed(1)}</span>
+                            </div>
+                        ) : (
+                            <span className="text-xs font-semibold text-on-surface-variant">Not rated</span>
+                        )}
                     </div>
 
                     <div>

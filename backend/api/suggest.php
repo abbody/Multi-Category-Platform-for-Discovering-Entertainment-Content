@@ -10,20 +10,32 @@ switch ($action) {
         validateCsrf();
         $input = getJsonInput();
 
-        $title = trim($input['title'] ?? '');
-        $categoryId = !empty($input['category_id']) ? (int)$input['category_id'] : 0;
-        $genre = trim($input['genre'] ?? '');
-        $summary = trim($input['summary'] ?? '');
-        $releaseDate = trim($input['release_date'] ?? date('Y-m-d'));
-        $seasonsVolumes = trim($input['seasons_volumes'] ?? '');
-        $developerAuthor = trim($input['developer_author'] ?? '');
-        $publisherStudio = trim($input['publisher_studio'] ?? '');
-        $rating = !empty($input['rating']) ? (float)$input['rating'] : 9.0;
-        $coverImageUrl = trim($input['cover_image_url'] ?? '');
-
-        if (empty($title) || empty($categoryId) || empty($genre) || empty($summary)) {
-            sendResponse('error', null, 'Title, Category, Genre, and Summary are required fields.', 400);
+        // Every field is required: right type, bounded length, real category, real date, https/uploaded image
+        $title = inText($input['title'] ?? null, 255, 'Title', true);
+        $categoryId = inCategoryId($input['category_id'] ?? null);
+        $genre = inText($input['genre'] ?? null, 100, 'Genre', true);
+        $summary = inText($input['summary'] ?? null, 10000, 'Summary', true);
+        $releaseDate = inDate($input['release_date'] ?? null, 'Release date', true);
+        $seasonsVolumes = inText($input['seasons_volumes'] ?? null, 100, 'Volumes / episodes', true);
+        if (!preg_match('/^[0-9]{1,6}$/', $seasonsVolumes)) {
+            inputError('Volumes / episodes must be a number only.');
         }
+        $developerAuthor = inText($input['developer_author'] ?? null, 150, 'Author / developer / director', true);
+        $publisherStudio = inText($input['publisher_studio'] ?? null, 150, 'Publisher / studio / label', true);
+        // Names only: no digits allowed in the author or publisher
+        foreach (['Author / developer / director' => $developerAuthor, 'Publisher / studio / label' => $publisherStudio] as $label => $value) {
+            if (preg_match('/\p{Nd}/u', $value)) {
+                inputError("{$label} cannot contain numbers.");
+            }
+        }
+        $rating = inRating($input['rating'] ?? null);
+        if ($rating === null) {
+            inputError('Rating is required.');
+        }
+        $coverImageUrl = inImageUrl($input['cover_image_url'] ?? null, 'Cover photo', true);
+
+        // Adult content can never be suggested
+        inNoAdultContent(['title' => $title, 'genre' => $genre, 'summary' => $summary]);
 
         $suggestionId = Suggestion::create([
             'submitter_id' => $user['user_id'],
@@ -41,16 +53,7 @@ switch ($action) {
 
         // If submitted by an Administrator, add directly to system catalog without needing review
         if ($user['role'] === 'Admin') {
-            $contentId = Suggestion::approve($suggestionId, (int)$user['user_id'], [
-                'cover_image_url' => $coverImageUrl,
-                'rating' => $rating,
-                'genre' => $genre,
-                'summary' => $summary,
-                'release_date' => $releaseDate,
-                'seasons_volumes' => $seasonsVolumes,
-                'developer_author' => $developerAuthor,
-                'publisher_studio' => $publisherStudio
-            ]);
+            $contentId = Suggestion::approve($suggestionId, (int)$user['user_id']);
 
             sendResponse('success', [
                 'suggestion_id' => $suggestionId,

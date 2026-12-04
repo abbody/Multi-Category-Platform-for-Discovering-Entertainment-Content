@@ -1,19 +1,19 @@
 <?php
 /**
- * Franchise Cascade Engine (shared by import_item.php and franchise.php)
+ * Franchise Cascade Engine (used by Content.php to link related media)
  * ----------------------------------------------------------------------
- * - Provider fetch helpers (TMDB / RAWG / Jikan / Google Books) via parallel cURL
+ * - Provider fetch helpers (TMDB / RAWG / Google Books) via parallel cURL
  * - Normalization of provider results into Content rows
  * - Linking existing catalog items + inserting missing ones under one franchise_key
  */
 require_once __DIR__ . '/../../config/db_connect.php';
 require_once __DIR__ . '/../config/api_keys.php';
 require_once __DIR__ . '/../api/ai_resolver.php';
+require_once __DIR__ . '/ContentGuard.php';
 /** AI media bucket => target catalog category + provider label. */
 const CASCADE_TARGETS = [
     'movie' => ['category' => 'Movie',      'provider' => 'TMDB'],
     'game'  => ['category' => 'Video Game', 'provider' => 'RAWG'],
-    'anime' => ['category' => 'Anime',      'provider' => 'Jikan'],
     'book'  => ['category' => 'Novel',      'provider' => 'Google Books'],
 ];
 
@@ -38,7 +38,7 @@ function impSafeImageUrl($url): ?string {
     $parts = parse_url($url);
     if (($parts['scheme'] ?? '') !== 'https') return null;
     $allowedHosts = [
-        'image.tmdb.org', 'media.rawg.io', 'cdn.myanimelist.net', 's4.anilist.co',
+        'image.tmdb.org', 'media.rawg.io', 's4.anilist.co',
         'books.google.com', 'books.googleusercontent.com',
     ];
     return in_array(strtolower($parts['host'] ?? ''), $allowedHosts, true) ? $url : null;
@@ -110,11 +110,6 @@ function impProviderRequest(string $type, string $query) {
                 'key' => $key, 'search' => $query, 'page_size' => 5, 'search_precise' => 'true',
             ]), 'headers' => []];
 
-        case 'anime':
-            return ['url' => 'https://api.jikan.moe/v4/anime?' . http_build_query([
-                'q' => $query, 'limit' => 5, 'sfw' => 'true',
-            ]), 'headers' => []];
-
         case 'book':
             $params = ['q' => $query, 'maxResults' => 5, 'printType' => 'books', 'orderBy' => 'relevance'];
             $key = getApiKey('GOOGLE_BOOKS');
@@ -149,6 +144,7 @@ function impParseTopResult(string $type, array $json): ?array {
                     'rating'           => $m['vote_average'] ?? 0,
                     'genre'            => impJoinNames($genres),
                     'seasons_volumes'  => '1 Season (Feature Film)',
+                    'is_adult'         => ContentGuard::tmdbIsAdult($m),
                 ];
             }
             break;
@@ -167,22 +163,7 @@ function impParseTopResult(string $type, array $json): ?array {
                     'rating'           => isset($g['rating']) ? (float)$g['rating'] * 2 : 0, // 0-5 -> 0-10
                     'genre'            => impJoinNames($g['genres'] ?? []),
                     'seasons_volumes'  => '1 Season (Base Game)',
-                ];
-            }
-            break;
-
-        case 'anime':
-            foreach (array_slice($json['data'] ?? [], 0, 5) as $a) {
-                $eps = $a['episodes'] ?? null;
-                $candidates[] = [
-                    'title'            => ($a['title_english'] ?? '') ?: ($a['title'] ?? ''),
-                    'summary'          => preg_replace('/\[Written by MAL Rewrite\]/i', '', (string)($a['synopsis'] ?? '')),
-                    'release_date'     => $a['aired']['from'] ?? '',
-                    'cover_image_url'  => $a['images']['jpg']['large_image_url'] ?? ($a['images']['jpg']['image_url'] ?? null),
-                    'rating'           => $a['score'] ?? 0,
-                    'genre'            => impJoinNames(array_merge($a['genres'] ?? [], $a['themes'] ?? [])),
-                    'seasons_volumes'  => $eps ? ($eps > 26 ? ceil($eps / 24) . " Seasons ({$eps} Episodes)" : "1 Season ({$eps} Episodes)") : '1 Season',
-                    'publisher_studio' => impJoinNames($a['studios'] ?? [], 3, ', '),
+                    'is_adult'         => ContentGuard::rawgIsAdult($g),
                 ];
             }
             break;
@@ -202,12 +183,14 @@ function impParseTopResult(string $type, array $json): ?array {
                     'seasons_volumes'  => !empty($v['pageCount']) ? "1 Volume ({$v['pageCount']} Pages)" : '1 Volume',
                     'developer_author' => impJoinNames($v['authors'] ?? [], 3, ', '),
                     'publisher_studio' => $v['publisher'] ?? '',
+                    'is_adult'         => ContentGuard::bookIsAdult($v),
                 ];
             }
             break;
     }
 
     foreach ($candidates as $c) {
+        if (ContentGuard::isAdult($c)) continue; // never import adult content
         $row = impBuildRow($c);
         if ($row !== null) return $row;
     }
@@ -381,6 +364,7 @@ function franchisePersist(PDO $pdo, array $pending, array &$report, string $fran
 
 /** Insert one DB-ready row (see impBuildRow) into Content bound to $franchiseKey. */
 function franchiseInsertRow(PDO $pdo, array $r, int $categoryId, int $featured, string $franchiseKey, int $createdBy): int {
+    ContentGuard::assertAllowed($r);
     $stmt = $pdo->prepare("
         INSERT INTO Content
             (title, category_id, genre, summary, rating, release_date, seasons_volumes,

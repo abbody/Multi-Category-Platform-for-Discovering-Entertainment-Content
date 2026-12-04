@@ -19,15 +19,6 @@ function AdminDashboardPage({ onNavigate }) {
     const [selectedItem, setSelectedItem] = React.useState(null);
     const [actionModal, setActionModal] = React.useState(null); // 'approve' | 'reject' | 'create_item'
     const [rejectionReason, setRejectionReason] = React.useState('');
-    const [approvalOverrides, setApprovalOverrides] = React.useState({
-        rating: '9.0',
-        cover_image_url: '',
-        developer_author: '',
-        publisher_studio: ''
-    });
-    const [approvalImageFile, setApprovalImageFile] = React.useState(null);
-    const [approvalImagePreview, setApprovalImagePreview] = React.useState('');
-
     const [newItemData, setNewItemData] = React.useState({
         title: '',
         category_id: 1,
@@ -47,25 +38,6 @@ function AdminDashboardPage({ onNavigate }) {
 
     const [processing, setProcessing] = React.useState(false);
     const directFileInputRef = React.useRef(null);
-    const approveFileInputRef = React.useRef(null);
-
-    // Edit Suggestion state
-    const [editSuggestionData, setEditSuggestionData] = React.useState({
-        title: '',
-        category_id: 1,
-        genre: '',
-        developer_author: '',
-        publisher_studio: '',
-        rating: 9.0,
-        release_date: '',
-        seasons_volumes: '',
-        cover_image_url: '',
-        summary: ''
-    });
-    const [editImageFile, setEditImageFile] = React.useState(null);
-    const [editImagePreview, setEditImagePreview] = React.useState('');
-    const editFileInputRef = React.useRef(null);
-
 
     const loadData = async () => {
         setLoading(true);
@@ -113,21 +85,10 @@ function AdminDashboardPage({ onNavigate }) {
         if (!selectedItem) return;
         setProcessing(true);
         try {
-            let finalCoverUrl = approvalOverrides.cover_image_url;
-            if (approvalImageFile) {
-                const upRes = await MCD_API.uploadImage(approvalImageFile);
-                finalCoverUrl = upRes.data.url;
-            }
-
-            await MCD_API.approveSuggestion(selectedItem.suggestion_id, {
-                ...approvalOverrides,
-                cover_image_url: finalCoverUrl
-            });
+            await MCD_API.approveSuggestion(selectedItem.suggestion_id);
             showToast(`Approved "${selectedItem.title}" and published to Catalog!`);
             setActionModal(null);
             setSelectedItem(null);
-            setApprovalImageFile(null);
-            setApprovalImagePreview('');
             loadData();
         } catch (err) {
             showToast(err.message || 'Approval failed', 'error');
@@ -152,58 +113,6 @@ function AdminDashboardPage({ onNavigate }) {
             loadData();
         } catch (err) {
             showToast(err.message || 'Rejection failed', 'error');
-        } finally {
-            setProcessing(false);
-        }
-    };
-
-    const handleOpenEditSuggestion = (item) => {
-        setSelectedItem(item);
-        setEditSuggestionData({
-            title: item.title || '',
-            category_id: item.category_id || (categories[0]?.category_id || 1),
-            genre: item.genre || '',
-            developer_author: item.developer_author || '',
-            publisher_studio: item.publisher_studio || '',
-            rating: item.rating !== null && item.rating !== undefined ? item.rating : 9.0,
-            release_date: item.release_date || '',
-            seasons_volumes: item.seasons_volumes || '',
-            cover_image_url: item.cover_image_url || '',
-            summary: item.summary || ''
-        });
-        setEditImageFile(null);
-        setEditImagePreview(item.cover_image_url || '');
-        setActionModal('edit_suggestion');
-    };
-
-    const handleSaveEditSuggestion = async (e) => {
-        e.preventDefault();
-        if (!selectedItem) return;
-        setProcessing(true);
-        try {
-            let finalCoverUrl = editSuggestionData.cover_image_url;
-            if (editImageFile) {
-                const upRes = await MCD_API.uploadImage(editImageFile);
-                finalCoverUrl = upRes.data.url;
-            }
-
-            await MCD_API.updateSuggestion(selectedItem.suggestion_id, {
-                ...editSuggestionData,
-                cover_image_url: finalCoverUrl
-            });
-
-            showToast(
-                selectedItem.status === 'Approved'
-                    ? `Suggestion "${editSuggestionData.title}" updated and synced with live catalog!`
-                    : `Suggestion "${editSuggestionData.title}" updated successfully!`
-            );
-            setActionModal(null);
-            setSelectedItem(null);
-            setEditImageFile(null);
-            setEditImagePreview('');
-            loadData();
-        } catch (err) {
-            showToast(err.message || 'Update failed', 'error');
         } finally {
             setProcessing(false);
         }
@@ -405,13 +314,6 @@ function AdminDashboardPage({ onNavigate }) {
                                                 <button
                                                     onClick={() => {
                                                         setSelectedItem(s);
-                                                        setApprovalOverrides({
-                                                            rating: s.rating || '9.0',
-                                                            cover_image_url: s.cover_image_url || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
-                                                            developer_author: s.developer_author || 'Community Contributor',
-                                                            publisher_studio: s.publisher_studio || 'Archive Discovery'
-                                                        });
-                                                        setApprovalImagePreview(s.cover_image_url || '');
                                                         setActionModal('approve');
                                                     }}
                                                     className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95"
@@ -458,18 +360,9 @@ function AdminDashboardPage({ onNavigate }) {
                                                     {s.reviewed_at && <span className="text-[10px] text-on-surface-variant/60">{s.reviewed_at}</span>}
                                                 </div>
 
-                                                {/* Edit and Delete: only available after the item has been added to the system (Approved) */}
+                                                {/* Delete: only available after the item has been added to the system (Approved) */}
                                                 {s.status === 'Approved' && (
                                                     <div className="flex items-center gap-2">
-                                                        <button
-                                                            onClick={() => handleOpenEditSuggestion(s)}
-                                                            className="px-3.5 py-2 rounded-xl bg-surface-container-highest hover:bg-surface-bright text-on-surface hover:text-primary text-xs font-bold transition-all flex items-center gap-1.5 border border-outline-variant/30 active:scale-95"
-                                                            title="Edit Published Item"
-                                                        >
-                                                            <span className="material-symbols-outlined text-sm text-primary">edit</span>
-                                                            <span>Edit</span>
-                                                        </button>
-
                                                         <button
                                                             onClick={() => handleOpenDeleteSuggestion(s)}
                                                             className="px-3.5 py-2 rounded-xl bg-red-950/30 hover:bg-red-900/60 text-error hover:text-white text-xs font-bold transition-all flex items-center gap-1.5 border border-error/30 active:scale-95"
@@ -500,7 +393,7 @@ function AdminDashboardPage({ onNavigate }) {
                 </div>
             )}
 
-            {/* Approve Modal with Overrides & Photo Upload */}
+            {/* Approve Modal: publishes the suggestion exactly as the user submitted it */}
             {actionModal === 'approve' && selectedItem && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
                     <div className="bg-surface-container border border-outline-variant/30 text-on-surface w-full max-w-lg rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 animate-fadeIn max-h-[90vh] overflow-y-auto">
@@ -516,84 +409,8 @@ function AdminDashboardPage({ onNavigate }) {
 
                         <div className="space-y-4 text-xs">
                             <p className="text-on-surface-variant">
-                                Approving will atomically transfer <strong>"{selectedItem.title}"</strong> to the live public catalog.
+                                Approving will atomically transfer <strong>"{selectedItem.title}"</strong> to the live public catalog, exactly as the user submitted it.
                             </p>
-
-                            <div className="space-y-1">
-                                <label className="font-bold text-on-surface uppercase tracking-wider">Assigned Rating (0.0 - 10.0)</label>
-                                <input 
-                                    type="number" 
-                                    step="0.1" 
-                                    min="0" 
-                                    max="10"
-                                    value={approvalOverrides.rating}
-                                    onChange={(e) => setApprovalOverrides({ ...approvalOverrides, rating: e.target.value })}
-                                    className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg px-3 py-2 text-on-surface outline-none"
-                                />
-                            </div>
-
-                            {/* Photo Upload from Device */}
-                            <div className="space-y-2">
-                                <label className="font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-sm text-primary">add_photo_alternate</span>
-                                    <span>Cover Photo (from Device)</span>
-                                </label>
-                                
-                                <input 
-                                    type="file"
-                                    ref={approveFileInputRef}
-                                    accept="image/*"
-                                    onChange={(e) => {
-                                        const file = e.target.files[0];
-                                        if (file) {
-                                            setApprovalImageFile(file);
-                                            setApprovalImagePreview(URL.createObjectURL(file));
-                                        }
-                                    }}
-                                    className="hidden"
-                                />
-
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => approveFileInputRef.current?.click()}
-                                        className="px-4 py-2 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-xs font-semibold border border-outline-variant/30 flex items-center gap-1.5"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">upload</span>
-                                        <span>Choose Photo from Device</span>
-                                    </button>
-                                    {approvalImageFile && (
-                                        <span className="text-emerald-400 text-xs font-semibold truncate max-w-xs">{approvalImageFile.name}</span>
-                                    )}
-                                </div>
-
-                                {approvalImagePreview && (
-                                    <div className="w-20 h-28 rounded-lg overflow-hidden border border-outline-variant/30 mt-2">
-                                        <img src={approvalImagePreview} alt="Preview" className="w-full h-full object-cover" />
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider">Author / Developer</label>
-                                    <input 
-                                        type="text" 
-                                        value={approvalOverrides.developer_author}
-                                        onChange={(e) => setApprovalOverrides({ ...approvalOverrides, developer_author: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg px-3 py-2 text-on-surface outline-none"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider">Publisher / Studio</label>
-                                    <input 
-                                        type="text" 
-                                        value={approvalOverrides.publisher_studio}
-                                        onChange={(e) => setApprovalOverrides({ ...approvalOverrides, publisher_studio: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg px-3 py-2 text-on-surface outline-none"
-                                    />
-                                </div>
-                            </div>
                         </div>
 
                         <div className="flex gap-3 pt-2">
@@ -807,212 +624,6 @@ function AdminDashboardPage({ onNavigate }) {
                 </div>
             )}
 
-            {/* Edit Suggested Item Modal */}
-            {actionModal === 'edit_suggestion' && selectedItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-                    <div className="bg-surface-container border border-outline-variant/30 text-on-surface w-full max-w-2xl rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 my-8 animate-fadeIn max-h-[90vh] overflow-y-auto">
-                        <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-                            <div className="flex items-center gap-2">
-                                <span className="material-symbols-outlined text-primary text-2xl">edit_note</span>
-                                <div>
-                                    <h3 className="text-xl font-bold font-['Manrope']">Edit Suggested Item</h3>
-                                    <p className="text-xs text-on-surface-variant">Editing submission #{selectedItem.suggestion_id} &bull; Status: <span className="font-semibold text-on-surface">{selectedItem.status}</span></p>
-                                </div>
-                            </div>
-                            <button onClick={() => setActionModal(null)} className="text-on-surface-variant hover:text-on-surface">
-                                <span className="material-symbols-outlined">close</span>
-                            </button>
-                        </div>
-
-                        {selectedItem.status === 'Approved' && (
-                            <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-3 text-xs text-emerald-300">
-                                <span className="material-symbols-outlined text-base shrink-0 mt-0.5">sync</span>
-                                <div>
-                                    <strong className="text-emerald-200">Catalog Synchronization Active:</strong> This suggestion was already approved and published. Saving your changes will automatically update both this suggestion record and the live catalog entry in real-time.
-                                </div>
-                            </div>
-                        )}
-
-                        <form onSubmit={handleSaveEditSuggestion} className="space-y-5 text-xs">
-                            {/* Title & Category */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Title *</label>
-                                    <input 
-                                        type="text" 
-                                        required
-                                        value={editSuggestionData.title}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, title: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3.5 py-2.5 text-on-surface outline-none"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Category *</label>
-                                    <select
-                                        value={editSuggestionData.category_id}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, category_id: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3.5 py-2.5 text-on-surface outline-none"
-                                    >
-                                        {categories.map(c => (
-                                            <option key={c.category_id} value={c.category_id}>{c.category_name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            {/* Genre Selector */}
-                            <GenreSelector 
-                                selectedGenres={editSuggestionData.genre}
-                                onChange={(genres) => setEditSuggestionData({ ...editSuggestionData, genre: genres.join(' / ') })}
-                                label="Primary Genres / Tags *"
-                                required={true}
-                            />
-
-                            {/* Dev & Studio */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Author / Developer / Director</label>
-                                    <input 
-                                        type="text" 
-                                        value={editSuggestionData.developer_author}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, developer_author: e.target.value })}
-                                        placeholder="e.g. FromSoftware / Studio Ghibli"
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3.5 py-2.5 text-on-surface outline-none placeholder:text-on-surface-variant/40"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Publisher / Studio / Label</label>
-                                    <input 
-                                        type="text" 
-                                        value={editSuggestionData.publisher_studio}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, publisher_studio: e.target.value })}
-                                        placeholder="e.g. Bandai Namco / Warner Bros."
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3.5 py-2.5 text-on-surface outline-none placeholder:text-on-surface-variant/40"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Release Date, Volumes & Rating */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Release Date</label>
-                                    <input 
-                                        type="date" 
-                                        value={editSuggestionData.release_date}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, release_date: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3 py-2 text-on-surface outline-none"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Volumes / Format / Episodes</label>
-                                    <input 
-                                        type="text" 
-                                        value={editSuggestionData.seasons_volumes}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, seasons_volumes: e.target.value })}
-                                        placeholder="e.g. 10 Episodes / 4 Vols"
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3 py-2 text-on-surface outline-none placeholder:text-on-surface-variant/40"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <label className="font-bold text-on-surface uppercase tracking-wider text-[11px] flex justify-between">
-                                        <span>Rating</span>
-                                        <span className="text-primary font-bold">{parseFloat(editSuggestionData.rating || 9.0).toFixed(1)} / 10</span>
-                                    </label>
-                                    <input 
-                                        type="number" 
-                                        step="0.1" 
-                                        min="0.0" 
-                                        max="10.0"
-                                        value={editSuggestionData.rating}
-                                        onChange={(e) => setEditSuggestionData({ ...editSuggestionData, rating: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl px-3 py-2 text-on-surface outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Cover Photo */}
-                            <div className="space-y-2">
-                                <label className="font-bold text-on-surface uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-sm text-primary">add_photo_alternate</span>
-                                    <span>Cover Photo</span>
-                                </label>
-                                <input 
-                                    type="file"
-                                    ref={editFileInputRef}
-                                    accept="image/*"
-                                    onChange={(e) => {
-                                        const file = e.target.files[0];
-                                        if (file) {
-                                            setEditImageFile(file);
-                                            setEditImagePreview(URL.createObjectURL(file));
-                                        }
-                                    }}
-                                    className="hidden"
-                                />
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => editFileInputRef.current?.click()}
-                                        className="px-4 py-2 rounded-xl bg-surface-container-highest hover:bg-surface-bright text-xs font-semibold border border-outline-variant/30 flex items-center gap-1.5"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">upload</span>
-                                        <span>Upload New Photo</span>
-                                    </button>
-                                    {editImageFile && (
-                                        <span className="text-emerald-400 text-xs font-semibold truncate max-w-xs">{editImageFile.name}</span>
-                                    )}
-                                </div>
-
-                                {editImagePreview && (
-                                    <div className="w-20 h-28 rounded-xl overflow-hidden border border-outline-variant/30 mt-2">
-                                        <img src={editImagePreview} alt="Preview" className="w-full h-full object-cover" />
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Archival Summary */}
-                            <div className="space-y-1.5">
-                                <label className="font-bold text-on-surface uppercase tracking-wider text-[11px]">Archival Summary & Synopsis *</label>
-                                <textarea 
-                                    rows="4" 
-                                    required
-                                    value={editSuggestionData.summary}
-                                    onChange={(e) => setEditSuggestionData({ ...editSuggestionData, summary: e.target.value })}
-                                    className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl p-3 text-on-surface outline-none resize-none"
-                                />
-                            </div>
-
-                            {/* Modal Action Buttons */}
-                            <div className="flex gap-3 pt-3 border-t border-outline-variant/20">
-                                <button
-                                    type="button"
-                                    onClick={() => setActionModal(null)}
-                                    className="flex-1 py-2.5 rounded-xl bg-surface-container-highest hover:bg-surface-bright text-xs font-semibold"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="flex-1 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-lg shadow-primary/20 hover:brightness-110 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
-                                >
-                                    {processing ? (
-                                        <>
-                                            <span className="material-symbols-outlined text-sm animate-spin">sync</span>
-                                            <span>Saving Changes...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className="material-symbols-outlined text-sm">save</span>
-                                            <span>Save Changes</span>
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
 
             {/* Delete Confirmation Modal */}
             {actionModal === 'delete_suggestion' && selectedItem && (

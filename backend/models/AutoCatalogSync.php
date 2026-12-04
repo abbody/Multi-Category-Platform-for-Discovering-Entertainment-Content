@@ -11,6 +11,7 @@
 require_once __DIR__ . '/../../config/db_connect.php';
 require_once __DIR__ . '/../config/api_keys.php';
 require_once __DIR__ . '/Content.php';
+require_once __DIR__ . '/ContentGuard.php';
 
 class AutoCatalogSync {
 
@@ -105,7 +106,7 @@ class AutoCatalogSync {
 query (\$page: Int, \$perPage: Int) {
   Page(page: \$page, perPage: \$perPage) {
     pageInfo { hasNextPage }
-    media(type: ANIME, sort: {$sortClause}{$statusClause}) {
+    media(type: ANIME, isAdult: false, sort: {$sortClause}{$statusClause}) {
       id
       title { english romaji }
       coverImage { large }
@@ -116,7 +117,7 @@ query (\$page: Int, \$perPage: Int) {
       startDate { year month day }
       episodes
       studios(isMain: true) { nodes { name } }
-      staff(perPage: 3) { nodes { name { full } } }
+      staff(perPage: 15) { edges { role node { name { full } } } }
     }
   }
 }
@@ -141,22 +142,22 @@ GQL;
                 if ($title === '') continue;
 
                 $episodes = $m['episodes'] ?? null;
-                $seasonText = $episodes ? ($episodes > 26 ? ceil($episodes / 24) . " Seasons ({$episodes} Episodes)" : "1 Season ({$episodes} Episodes)") : "1 Season";
-                $studio = cleanAutoText($m['studios']['nodes'][0]['name'] ?? 'Anime Production Studio');
-                $creator = cleanAutoText($m['staff']['nodes'][0]['name']['full'] ?? 'Director / Creator');
+                $seasonText = $episodes ? "{$episodes} " . ($episodes == 1 ? 'Episode' : 'Episodes') : null;
+                $studio = cleanAutoText($m['studios']['nodes'][0]['name'] ?? '') ?: null;
+                $creator = self::staffByRole($m['staff']['edges'] ?? [], '/^(Chief )?Director|^Original Creator/i');
                 $genres = !empty($m['genres']) ? implode(', ', array_slice($m['genres'], 0, 4)) : 'Anime';
-                $rating = !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : 7.8;
+                $rating = !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : null;
 
                 $y = $m['startDate']['year'] ?? null;
                 $mo = $m['startDate']['month'] ?? 1;
                 $d = $m['startDate']['day'] ?? 1;
-                $releaseDate = $y ? sprintf('%04d-%02d-%02d', $y, $mo ?: 1, $d ?: 1) : '2024-01-01';
+                $releaseDate = $y ? sprintf('%04d-%02d-%02d', $y, $mo ?: 1, $d ?: 1) : null;
 
                 $inserted = self::insertIfMissing([
                     'title'            => $title,
                     'category_id'      => self::CAT_ANIME,
                     'genre'            => $genres,
-                    'summary'          => cleanAutoText($m['description'] ?? 'An acclaimed Japanese animation masterpiece.'),
+                    'summary'          => cleanAutoText($m['description'] ?? ''),
                     'rating'           => $rating,
                     'release_date'     => $releaseDate,
                     'seasons_volumes'  => $seasonText,
@@ -164,6 +165,7 @@ GQL;
                     'banner_image_url' => $m['bannerImage'] ?? null,
                     'developer_author' => $creator,
                     'publisher_studio' => $studio,
+                    'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]), // full list, not the 4 kept
                     'is_trending'      => 1,
                     'is_featured'      => 1,
                     'created_by'       => 1
@@ -207,7 +209,7 @@ GQL;
 query (\$page: Int, \$perPage: Int) {
   Page(page: \$page, perPage: \$perPage) {
     pageInfo { hasNextPage }
-    media(type: MANGA, sort: {$sortClause}) {
+    media(type: MANGA, isAdult: false, sort: {$sortClause}) {
       id
       title { english romaji }
       coverImage { large }
@@ -218,7 +220,7 @@ query (\$page: Int, \$perPage: Int) {
       startDate { year month day }
       chapters
       volumes
-      staff(perPage: 3) { nodes { name { full } } }
+      staff(perPage: 15) { edges { role node { name { full } } } }
     }
   }
 }
@@ -244,28 +246,29 @@ GQL;
 
                 $vols = $m['volumes'] ?? null;
                 $chaps = $m['chapters'] ?? null;
-                $volText = $vols ? "{$vols} Volumes" : ($chaps ? "{$chaps} Chapters" : "Ongoing Series");
-                $author = cleanAutoText($m['staff']['nodes'][0]['name']['full'] ?? 'Mangaka / Author');
+                $volText = $vols ? "{$vols} Volumes" : ($chaps ? "{$chaps} Chapters" : null);
+                $author = self::staffByRole($m['staff']['edges'] ?? [], '/^(Story|Original)/i');
                 $genres = !empty($m['genres']) ? implode(', ', array_slice($m['genres'], 0, 4)) : 'Manga';
-                $rating = !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : 8.0;
+                $rating = !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : null;
 
                 $y = $m['startDate']['year'] ?? null;
                 $mo = $m['startDate']['month'] ?? 1;
                 $d = $m['startDate']['day'] ?? 1;
-                $releaseDate = $y ? sprintf('%04d-%02d-%02d', $y, $mo ?: 1, $d ?: 1) : '2024-01-01';
+                $releaseDate = $y ? sprintf('%04d-%02d-%02d', $y, $mo ?: 1, $d ?: 1) : null;
 
                 $inserted = self::insertIfMissing([
                     'title'            => $title,
                     'category_id'      => self::CAT_MANGA,
                     'genre'            => $genres,
-                    'summary'          => cleanAutoText($m['description'] ?? 'A bestselling manga serialized illustration series.'),
+                    'summary'          => cleanAutoText($m['description'] ?? ''),
                     'rating'           => $rating,
                     'release_date'     => $releaseDate,
                     'seasons_volumes'  => $volText,
                     'cover_image_url'  => $m['coverImage']['large'] ?? null,
                     'banner_image_url' => $m['bannerImage'] ?? null,
                     'developer_author' => $author,
-                    'publisher_studio' => 'Manga Serialization',
+                    'publisher_studio' => null,
+                    'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]),
                     'is_trending'      => 1,
                     'is_featured'      => 1,
                     'created_by'       => 1
@@ -334,21 +337,22 @@ GQL;
 
                     $poster = !empty($m['poster_path']) ? "https://image.tmdb.org/t/p/w500" . $m['poster_path'] : null;
                     $banner = !empty($m['backdrop_path']) ? "https://image.tmdb.org/t/p/w1280" . $m['backdrop_path'] : null;
-                    $releaseDate = !empty($m['release_date']) ? $m['release_date'] : date('Y-m-d');
-                    $rating = !empty($m['vote_average']) ? round((float)$m['vote_average'], 1) : 7.5;
+                    $releaseDate = $m['release_date'] ?? null;
+                    $rating = self::rate($m['vote_average'] ?? 0, $m['vote_count'] ?? 0, 50);
 
                     $inserted = self::insertIfMissing([
                         'title'            => $title,
                         'category_id'      => self::CAT_MOVIE,
-                        'genre'            => 'Cinema, Action, Drama',
-                        'summary'          => cleanAutoText($m['overview'] ?? 'An acclaimed theatrical movie release.'),
+                        'genre'            => self::tmdbGenres($m['genre_ids'] ?? []),
+                        'summary'          => cleanAutoText($m['overview'] ?? ''),
                         'rating'           => $rating,
                         'release_date'     => $releaseDate,
                         'seasons_volumes'  => 'Feature Film',
                         'cover_image_url'  => $poster,
                         'banner_image_url' => $banner,
-                        'developer_author' => 'Cinematic Director',
-                        'publisher_studio' => 'Theatrical Studio Release',
+                        'developer_author' => null,
+                        'publisher_studio' => null,
+                        'is_adult'         => ContentGuard::tmdbIsAdult($m),
                         'is_trending'      => 1,
                         'is_featured'      => 1,
                         'created_by'       => 1
@@ -419,21 +423,22 @@ GQL;
                     if ($title === '') continue;
 
                     $genres = !empty($g['genres']) ? implode(', ', array_column($g['genres'], 'name')) : 'Video Game';
-                    $rating = !empty($g['rating']) ? round((float)$g['rating'] * 2, 1) : 7.8;
-                    $released = !empty($g['released']) ? $g['released'] : date('Y-m-d');
+                    $rating = self::rate($g['rating'] ?? 0, $g['ratings_count'] ?? 0, 10, 2);
+                    $released = $g['released'] ?? null;
 
                     $inserted = self::insertIfMissing([
                         'title'            => $title,
                         'category_id'      => self::CAT_VIDEO_GAME,
                         'genre'            => $genres,
-                        'summary'          => "An interactive video game experience featuring responsive mechanics and immersive storytelling.",
+                        'summary'          => '',
                         'rating'           => $rating,
                         'release_date'     => $released,
-                        'seasons_volumes'  => 'Standard Edition',
+                        'seasons_volumes'  => null,
                         'cover_image_url'  => $g['background_image'] ?? null,
                         'banner_image_url' => $g['background_image'] ?? null,
-                        'developer_author' => 'Game Studio',
-                        'publisher_studio' => 'Game Publisher',
+                        'developer_author' => null,
+                        'publisher_studio' => null,
+                        'is_adult'         => ContentGuard::rawgIsAdult($g),
                         'is_trending'      => 1,
                         'is_featured'      => 1,
                         'created_by'       => 1
@@ -489,7 +494,7 @@ GQL;
 
             while ($added < $targetAdded && $startIndex <= $maxStartIndex) {
                 $params = [
-                    'q'          => $q,
+                    'q'          => 'subject:fiction ' . $q, // fiction only: drops encyclopedias and scholarship books
                     'orderBy'    => $orderBy,
                     'startIndex' => $startIndex,
                     'maxResults' => $pageSize
@@ -508,30 +513,30 @@ GQL;
                     $v = $b['volumeInfo'] ?? [];
                     $title = cleanAutoText($v['title'] ?? '');
                     if ($title === '') continue;
+                    if (!preg_grep('/fiction|novel/i', $v['categories'] ?? [])) continue; // the Novel category is fiction only
 
-                    $authors = !empty($v['authors']) ? implode(', ', $v['authors']) : 'Literary Author';
+                    $authors = !empty($v['authors']) ? implode(', ', $v['authors']) : null;
                     $genres = !empty($v['categories']) ? implode(', ', $v['categories']) : 'Fiction, Literature';
                     $thumb = $v['imageLinks']['thumbnail'] ?? ($v['imageLinks']['smallThumbnail'] ?? null);
                     if ($thumb) {
                         $thumb = preg_replace('#^http://#', 'https://', $thumb);
                         $thumb = str_replace('&edge=curl', '', $thumb);
                     }
-                    $date = $v['publishedDate'] ?? date('Y-m-d');
-                    if (strlen($date) === 4) $date .= '-01-01';
-                    elseif (strlen($date) === 7) $date .= '-01';
+                    $date = $v['publishedDate'] ?? null;
 
                     $inserted = self::insertIfMissing([
                         'title'            => $title,
                         'category_id'      => self::CAT_NOVEL,
                         'genre'            => $genres,
-                        'summary'          => cleanAutoText($v['description'] ?? 'A widely read, acclaimed literary work.'),
-                        'rating'           => !empty($v['averageRating']) ? round((float)$v['averageRating'] * 2, 1) : 7.8,
+                        'summary'          => cleanAutoText($v['description'] ?? ''),
+                        'rating'           => self::rate($v['averageRating'] ?? 0, $v['ratingsCount'] ?? 0, 5, 2),
                         'release_date'     => $date,
-                        'seasons_volumes'  => !empty($v['pageCount']) ? "1 Volume ({$v['pageCount']} Pages)" : "1 Volume",
+                        'seasons_volumes'  => !empty($v['pageCount']) ? "1 Volume ({$v['pageCount']} Pages)" : null,
                         'cover_image_url'  => $thumb,
                         'banner_image_url' => null,
                         'developer_author' => $authors,
-                        'publisher_studio' => cleanAutoText($v['publisher'] ?? 'Publishing House'),
+                        'publisher_studio' => cleanAutoText($v['publisher'] ?? '') ?: null,
+                        'is_adult'         => ContentGuard::bookIsAdult($v),
                         'is_trending'      => 1,
                         'is_featured'      => 1,
                         'created_by'       => 1
@@ -627,7 +632,7 @@ GQL;
         $gql = <<<'GQL'
 query ($search: String, $type: MediaType) {
   Page(page: 1, perPage: 4) {
-    media(search: $search, type: $type) {
+    media(search: $search, type: $type, isAdult: false) {
       id
       title { english romaji }
       coverImage { large }
@@ -640,7 +645,7 @@ query ($search: String, $type: MediaType) {
       chapters
       volumes
       studios(isMain: true) { nodes { name } }
-      staff(perPage: 2) { nodes { name { full } } }
+      staff(perPage: 15) { edges { role node { name { full } } } }
     }
   }
 }
@@ -654,24 +659,25 @@ GQL;
             if ($title === '') continue;
 
             $y = $m['startDate']['year'] ?? null;
-            $releaseDate = $y ? sprintf('%04d-%02d-%02d', $y, $m['startDate']['month'] ?? 1, $m['startDate']['day'] ?? 1) : '2024-01-01';
+            $releaseDate = $y ? sprintf('%04d-%02d-%02d', $y, $m['startDate']['month'] ?? 1, $m['startDate']['day'] ?? 1) : null;
             $genres = !empty($m['genres']) ? implode(', ', array_slice($m['genres'], 0, 3)) : ($type === 'ANIME' ? 'Anime' : 'Manga');
             $seasonVol = $type === 'ANIME'
-                ? (!empty($m['episodes']) ? "1 Season ({$m['episodes']} Ep)" : "1 Season")
-                : (!empty($m['volumes']) ? "{$m['volumes']} Volumes" : "1 Volume");
+                ? (!empty($m['episodes']) ? "{$m['episodes']} Episodes" : null)
+                : (!empty($m['volumes']) ? "{$m['volumes']} Volumes" : (!empty($m['chapters']) ? "{$m['chapters']} Chapters" : null));
 
             if (self::insertIfMissing([
                 'title'            => $title,
                 'category_id'      => $catId,
                 'genre'            => $genres,
-                'summary'          => cleanAutoText($m['description'] ?? 'An acclaimed entry in the MCD library.'),
-                'rating'           => !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : 7.5,
+                'summary'          => cleanAutoText($m['description'] ?? ''),
+                'rating'           => !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : null,
                 'release_date'     => $releaseDate,
                 'seasons_volumes'  => $seasonVol,
                 'cover_image_url'  => $m['coverImage']['large'] ?? null,
                 'banner_image_url' => $m['bannerImage'] ?? null,
-                'developer_author' => cleanAutoText($m['staff']['nodes'][0]['name']['full'] ?? null),
-                'publisher_studio' => cleanAutoText($m['studios']['nodes'][0]['name'] ?? null),
+                'developer_author' => self::staffByRole($m['staff']['edges'] ?? [], $type === 'ANIME' ? '/^(Chief )?Director|^Original Creator/i' : '/^(Story|Original)/i'),
+                'publisher_studio' => cleanAutoText($m['studios']['nodes'][0]['name'] ?? '') ?: null,
+                'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -698,15 +704,16 @@ GQL;
             if (self::insertIfMissing([
                 'title'            => $title,
                 'category_id'      => self::CAT_MOVIE,
-                'genre'            => 'Cinema, Movie',
-                'summary'          => cleanAutoText($m['overview'] ?? 'Theatrical film.'),
-                'rating'           => !empty($m['vote_average']) ? round((float)$m['vote_average'], 1) : 7.0,
-                'release_date'     => !empty($m['release_date']) ? $m['release_date'] : '2024-01-01',
+                'genre'            => self::tmdbGenres($m['genre_ids'] ?? []),
+                'summary'          => cleanAutoText($m['overview'] ?? ''),
+                'rating'           => self::rate($m['vote_average'] ?? 0, $m['vote_count'] ?? 0, 50),
+                'release_date'     => $m['release_date'] ?? null,
                 'seasons_volumes'  => 'Feature Film',
                 'cover_image_url'  => $poster,
                 'banner_image_url' => null,
-                'developer_author' => 'Cinematic Director',
-                'publisher_studio' => 'Cinema Studio',
+                'developer_author' => null,
+                'publisher_studio' => null,
+                'is_adult'         => ContentGuard::tmdbIsAdult($m),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -734,14 +741,15 @@ GQL;
                 'title'            => $title,
                 'category_id'      => self::CAT_VIDEO_GAME,
                 'genre'            => $genres,
-                'summary'          => 'An acclaimed interactive video game experience.',
-                'rating'           => !empty($g['rating']) ? round((float)$g['rating'] * 2, 1) : 7.5,
-                'release_date'     => !empty($g['released']) ? $g['released'] : '2024-01-01',
-                'seasons_volumes'  => 'Base Game',
+                'summary'          => '',
+                'rating'           => self::rate($g['rating'] ?? 0, $g['ratings_count'] ?? 0, 10, 2),
+                'release_date'     => $g['released'] ?? null,
+                'seasons_volumes'  => null,
                 'cover_image_url'  => $g['background_image'] ?? null,
                 'banner_image_url' => $g['background_image'] ?? null,
-                'developer_author' => 'Game Studio',
-                'publisher_studio' => 'Publisher',
+                'developer_author' => null,
+                'publisher_studio' => null,
+                'is_adult'         => ContentGuard::rawgIsAdult($g),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -764,27 +772,27 @@ GQL;
             $v = $b['volumeInfo'] ?? [];
             $title = cleanAutoText($v['title'] ?? '');
             if ($title === '') continue;
+            if (!preg_grep('/fiction|novel/i', $v['categories'] ?? [])) continue; // the Novel category is fiction only
             $thumb = $v['imageLinks']['thumbnail'] ?? ($v['imageLinks']['smallThumbnail'] ?? null);
             if ($thumb) {
                 $thumb = preg_replace('#^http://#', 'https://', $thumb);
                 $thumb = str_replace('&edge=curl', '', $thumb);
             }
-            $date = $v['publishedDate'] ?? '2024-01-01';
-            if (strlen($date) === 4) $date .= '-01-01';
-            elseif (strlen($date) === 7) $date .= '-01';
+            $date = $v['publishedDate'] ?? null;
 
             if (self::insertIfMissing([
                 'title'            => $title,
                 'category_id'      => self::CAT_NOVEL,
                 'genre'            => !empty($v['categories']) ? implode(', ', $v['categories']) : 'Fiction',
-                'summary'          => cleanAutoText($v['description'] ?? 'An acclaimed published literary work.'),
-                'rating'           => !empty($v['averageRating']) ? round((float)$v['averageRating'] * 2, 1) : 7.5,
+                'summary'          => cleanAutoText($v['description'] ?? ''),
+                'rating'           => self::rate($v['averageRating'] ?? 0, $v['ratingsCount'] ?? 0, 5, 2),
                 'release_date'     => $date,
-                'seasons_volumes'  => '1 Volume',
+                'seasons_volumes'  => !empty($v['pageCount']) ? "1 Volume ({$v['pageCount']} Pages)" : null,
                 'cover_image_url'  => $thumb,
                 'banner_image_url' => null,
-                'developer_author' => !empty($v['authors']) ? implode(', ', $v['authors']) : 'Author',
-                'publisher_studio' => cleanAutoText($v['publisher'] ?? 'Publisher'),
+                'developer_author' => !empty($v['authors']) ? implode(', ', $v['authors']) : null,
+                'publisher_studio' => cleanAutoText($v['publisher'] ?? '') ?: null,
+                'is_adult'         => ContentGuard::bookIsAdult($v),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
                 'created_by'       => 1
@@ -795,7 +803,57 @@ GQL;
         return $added;
     }
 
+    private const TMDB_GENRES = [
+        28 => 'Action', 12 => 'Adventure', 16 => 'Animation', 35 => 'Comedy', 80 => 'Crime',
+        99 => 'Documentary', 18 => 'Drama', 10751 => 'Family', 14 => 'Fantasy', 36 => 'History',
+        27 => 'Horror', 10402 => 'Music', 9648 => 'Mystery', 10749 => 'Romance',
+        878 => 'Science Fiction', 10770 => 'TV Movie', 53 => 'Thriller', 10752 => 'War', 37 => 'Western',
+    ];
+
+    /** Real TMDB genre names for a list of genre ids, or 'Movie' when none are known. */
+    private static function tmdbGenres(array $ids): string {
+        $names = array_filter(array_map(fn($id) => self::TMDB_GENRES[(int)$id] ?? null, $ids));
+        return $names ? implode(', ', $names) : 'Movie';
+    }
+
+    /** Rating 0-10 only when the source has a score AND at least $minVotes votes; otherwise null (never invented). */
+    private static function rate($score, $votes, int $minVotes, float $scale = 1.0): ?float {
+        return (!empty($score) && (int)$votes >= $minVotes) ? round((float)$score * $scale, 1) : null;
+    }
+
+    /** Name of the first AniList staff entry whose role matches $rolePattern, or null. */
+    private static function staffByRole(array $edges, string $rolePattern): ?string {
+        foreach ($edges as $e) {
+            if (preg_match($rolePattern, (string)($e['role'] ?? ''))) {
+                return cleanAutoText($e['node']['name']['full'] ?? '') ?: null;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Source date -> Y-m-d, or null when missing, invalid, before 1800 or more than 2 years ahead.
+     * shortcut: a year-only or year-month date becomes the 1st; upgrade if the schema ever stores date precision.
+     */
+    private static function sourceDate($raw): ?string {
+        if (!preg_match('/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/', trim((string)$raw), $p)) return null;
+        $y = (int)$p[1]; $mo = (int)($p[2] ?? 1) ?: 1; $d = (int)($p[3] ?? 1) ?: 1;
+        if (!checkdate($mo, $d, $y) || $y < 1800 || $y > (int)date('Y') + 2) return null;
+        return sprintf('%04d-%02d-%02d', $y, $mo, $d);
+    }
+
     private static function insertIfMissing(array $data): bool {
+        // Hard gate: adult content is never inserted, whatever provider it came from
+        if (ContentGuard::isAdult($data)) {
+            return false;
+        }
+
+        // No usable release date from the source: skip the item rather than invent one
+        $releaseDate = self::sourceDate($data['release_date'] ?? null);
+        if ($releaseDate === null) {
+            return false;
+        }
+
         $pdo = DB::getConnection();
 
         $check = $pdo->prepare('
@@ -825,8 +883,8 @@ GQL;
             (int)$data['category_id'],
             mb_substr($data['genre'] ?: 'Uncategorized', 0, 100),
             $data['summary'] ?: 'No summary available.',
-            round(max(0.0, min(10.0, (float)($data['rating'] ?? 0))), 1),
-            $data['release_date'],
+            isset($data['rating']) ? round(max(0.0, min(10.0, (float)$data['rating'])), 1) : null,
+            $releaseDate,
             $data['seasons_volumes'] ? mb_substr($data['seasons_volumes'], 0, 100) : null,
             $cover,
             $data['banner_image_url'] ? mb_substr($data['banner_image_url'], 0, 500) : null,

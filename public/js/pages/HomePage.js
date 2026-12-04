@@ -214,7 +214,6 @@ function HomePage({ onNavigate }) {
                         <div className="h-8 w-1 bg-primary rounded-full"></div>
                         <div>
                             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-background"> Verified Submissions</h2>
-                            <p className="text-on-surface-variant text-sm mt-0.5">Media approved through community verification.</p>
                         </div>
                     </div>
                     <button
@@ -255,10 +254,6 @@ function HomePage({ onNavigate }) {
                                             <span className="px-2.5 py-1 rounded-full bg-surface-container-highest/90 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider text-primary border border-outline-variant/30">
                                                 {sugg.category_name}
                                             </span>
-                                        </div>
-                                        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 backdrop-blur-md border border-emerald-500/30 text-[10px] font-bold">
-                                            <span className="material-symbols-outlined text-xs">verified</span>
-                                            <span>Verified</span>
                                         </div>
                                     </div>
 

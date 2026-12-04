@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../config/db_connect.php';
+require_once __DIR__ . '/ContentGuard.php';
 
 class Content {
     public static function getAll(array $filters = []): array {
@@ -160,30 +161,8 @@ class Content {
         return $stmt->fetchAll();
     }
 
-    /**
-     * Idempotently adds the `franchise_key` column + index to Content (MySQL or SQLite fallback).
-     * Must be called OUTSIDE a transaction (MySQL DDL causes an implicit commit).
-     */
-    public static function ensureFranchiseColumn(): void {
-        static $checked = false;
-        if ($checked) return;
-
-        $pdo = DB::getConnection();
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
-            $cols = array_column($pdo->query("PRAGMA table_info(Content)")->fetchAll(), 'name');
-            $exists = in_array('franchise_key', $cols, true);
-        } else {
-            $exists = (bool)$pdo->query("SHOW COLUMNS FROM Content LIKE 'franchise_key'")->fetch();
-        }
-
-        if (!$exists) {
-            $pdo->exec("ALTER TABLE Content ADD COLUMN franchise_key VARCHAR(100) NULL");
-            $pdo->exec("CREATE INDEX idx_content_franchise_key ON Content (franchise_key)");
-        }
-        $checked = true;
-    }
-
     public static function create(array $data): int {
+        ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             INSERT INTO Content (title, category_id, genre, summary, rating, release_date, seasons_volumes, cover_image_url, banner_image_url, developer_author, publisher_studio, is_trending, is_featured, created_by)
@@ -194,7 +173,7 @@ class Content {
             $data['category_id'],
             $data['genre'],
             $data['summary'],
-            $data['rating'] ?? 0.0,
+            $data['rating'] ?? null,
             $data['release_date'],
             $data['seasons_volumes'] ?? null,
             $data['cover_image_url'],
@@ -206,33 +185,6 @@ class Content {
             $data['created_by']
         ]);
         return (int)$pdo->lastInsertId();
-    }
-
-    public static function update(int $id, array $data): bool {
-        $pdo = DB::getConnection();
-        $stmt = $pdo->prepare("
-            UPDATE Content SET 
-                title = ?, category_id = ?, genre = ?, summary = ?, rating = ?, 
-                release_date = ?, seasons_volumes = ?, cover_image_url = ?, banner_image_url = ?, 
-                developer_author = ?, publisher_studio = ?, is_trending = ?, is_featured = ?
-            WHERE content_id = ?
-        ");
-        return $stmt->execute([
-            $data['title'],
-            $data['category_id'],
-            $data['genre'],
-            $data['summary'],
-            $data['rating'] ?? 0.0,
-            $data['release_date'],
-            $data['seasons_volumes'] ?? null,
-            $data['cover_image_url'],
-            $data['banner_image_url'] ?? null,
-            $data['developer_author'] ?? null,
-            $data['publisher_studio'] ?? null,
-            !empty($data['is_trending']) ? 1 : 0,
-            !empty($data['is_featured']) ? 1 : 0,
-            $id
-        ]);
     }
 
     public static function delete(int $id): bool {
