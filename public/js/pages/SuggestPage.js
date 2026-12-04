@@ -232,7 +232,7 @@ function SuggestPage({ onNavigate }) {
                                 type="text"
                                 required
                                 value={formData.developer_author}
-                                onChange={(e) => setFormData({ ...formData, developer_author: e.target.value })}
+                                onChange={(e) => setFormData({ ...formData, developer_author: e.target.value.replace(/\p{Nd}/gu, '') })}
                                 placeholder="e.g. Hidetaka Miyazaki / Studio Trigger / Denis Villeneuve"
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-4 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
@@ -247,7 +247,7 @@ function SuggestPage({ onNavigate }) {
                                 type="text"
                                 required
                                 value={formData.publisher_studio}
-                                onChange={(e) => setFormData({ ...formData, publisher_studio: e.target.value })}
+                                onChange={(e) => setFormData({ ...formData, publisher_studio: e.target.value.replace(/\p{Nd}/gu, '') })}
                                 placeholder="e.g. FromSoftware / CD Projekt / Warner Bros."
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-4 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
