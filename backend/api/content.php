@@ -39,7 +39,6 @@ switch ($action) {
         sendResponse('success', $items, 'Trending items loaded.');
         break;
 
-    case 'featured':
     case 'recommended':
         $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
         $items = Content::getPersonalizedRecommendations($userId, 6);
