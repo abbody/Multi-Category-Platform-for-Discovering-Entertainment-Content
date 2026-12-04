@@ -23,10 +23,8 @@ if (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) 
 require_once __DIR__ . '/../config/api_keys.php';
 
 const GEMINI_MODELS = [
-    'gemini-3.8-flash',
-    'gemini-2.5-flash',
-    'gemini-3.5-flash',
-    'gemini-2.5-flash-lite',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
     'gemini-flash-latest',
 ];
 
