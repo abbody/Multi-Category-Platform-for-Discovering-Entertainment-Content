@@ -100,7 +100,7 @@ function SuggestPage({ onNavigate }) {
             [formData.developer_author, 'Author / Developer / Director'],
             [formData.publisher_studio, 'Publisher / Studio / Label'],
             [formData.release_date, 'Release Date'],
-            [formData.seasons_volumes, 'Seasons / Volumes'],
+            [formData.seasons_volumes, 'Volumes / Episodes'],
             [formData.rating, 'Item Rating'],
             [imageFile || formData.cover_image_url, 'Cover Photo'],
             [formData.summary, 'Archival Summary'],
@@ -273,14 +273,14 @@ function SuggestPage({ onNavigate }) {
 
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                                Seasons / Volumes *
+                                Volumes / Episodes *
                             </label>
                             <input
                                 type="text"
                                 required
                                 value={formData.seasons_volumes}
                                 onChange={(e) => setFormData({ ...formData, seasons_volumes: e.target.value })}
-                                placeholder="e.g. 2 Seasons / 4 Volumes"
+                                placeholder="e.g. 4 Volumes / 12 Episodes"
                                 className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary px-3 py-3 rounded-xl text-sm text-on-surface outline-none transition-all placeholder:text-on-surface-variant/40"
                             />
                         </div>
