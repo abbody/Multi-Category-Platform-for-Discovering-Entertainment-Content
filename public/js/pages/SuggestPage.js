@@ -210,6 +210,7 @@ function SuggestPage({ onNavigate }) {
                         onChange={(genres) => setFormData({ ...formData, genre: genres.join(' / ') })}
                         label="Primary Genres / Tags *"
                         required={true}
+                        allowCustom={false}
                     />
 
                     {/* Author/Developer & Publisher/Studio */}
