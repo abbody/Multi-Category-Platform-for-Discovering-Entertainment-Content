@@ -118,7 +118,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
                 </div>
 
                 {/* Genre Pills List */}
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                <div className="flex flex-wrap gap-1.5">
                     {filteredGenres.map(genre => {
                         const isSelected = selectedArray.includes(genre);
                         return (
