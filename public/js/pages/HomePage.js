@@ -255,10 +255,6 @@ function HomePage({ onNavigate }) {
                                                 {sugg.category_name}
                                             </span>
                                         </div>
-                                        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 backdrop-blur-md border border-emerald-500/30 text-[10px] font-bold">
-                                            <span className="material-symbols-outlined text-xs">verified</span>
-                                            <span>Verified</span>
-                                        </div>
                                     </div>
 
                                     {/* Card Content */}
