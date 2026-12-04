@@ -1,6 +1,6 @@
 <?php
 /**
- * Franchise Cascade Engine (shared by import_item.php and franchise.php)
+ * Franchise Cascade Engine (used by Content.php to link related media)
  * ----------------------------------------------------------------------
  * - Provider fetch helpers (TMDB / RAWG / Google Books) via parallel cURL
  * - Normalization of provider results into Content rows

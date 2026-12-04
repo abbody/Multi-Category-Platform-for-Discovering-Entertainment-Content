@@ -161,29 +161,6 @@ class Content {
         return $stmt->fetchAll();
     }
 
-    /**
-     * Idempotently adds the `franchise_key` column + index to Content (MySQL or SQLite fallback).
-     * Must be called OUTSIDE a transaction (MySQL DDL causes an implicit commit).
-     */
-    public static function ensureFranchiseColumn(): void {
-        static $checked = false;
-        if ($checked) return;
-
-        $pdo = DB::getConnection();
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
-            $cols = array_column($pdo->query("PRAGMA table_info(Content)")->fetchAll(), 'name');
-            $exists = in_array('franchise_key', $cols, true);
-        } else {
-            $exists = (bool)$pdo->query("SHOW COLUMNS FROM Content LIKE 'franchise_key'")->fetch();
-        }
-
-        if (!$exists) {
-            $pdo->exec("ALTER TABLE Content ADD COLUMN franchise_key VARCHAR(100) NULL");
-            $pdo->exec("CREATE INDEX idx_content_franchise_key ON Content (franchise_key)");
-        }
-        $checked = true;
-    }
-
     public static function create(array $data): int {
         ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
@@ -236,12 +213,6 @@ class Content {
             !empty($data['is_featured']) ? 1 : 0,
             $id
         ]);
-    }
-
-    public static function exists(int $id): bool {
-        $stmt = DB::getConnection()->prepare("SELECT 1 FROM Content WHERE content_id = ?");
-        $stmt->execute([$id]);
-        return (bool)$stmt->fetchColumn();
     }
 
     public static function delete(int $id): bool {

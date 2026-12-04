@@ -78,15 +78,6 @@ function inText($value, int $max, string $label, bool $required = false): string
     return $v;
 }
 
-/** Every field of a flat JSON body must be text/number/bool/null: a list or object would be saved as "Array". */
-function inFlatBody(array $input): void {
-    foreach ($input as $key => $value) {
-        if ($value !== null && !is_scalar($value)) {
-            inputError(inText($key, 60, 'Field') . ' must be text.');
-        }
-    }
-}
-
 /** Whole number in [$min, $max]. Returns null when absent/empty and not required. */
 function inInt($value, int $min, int $max, string $label, bool $required = false): ?int {
     if ($value === null || $value === '') {

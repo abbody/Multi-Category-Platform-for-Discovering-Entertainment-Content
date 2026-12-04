@@ -22,12 +22,6 @@ switch ($action) {
         sendResponse('success', ['is_saved' => $isSaved], $isSaved ? 'Item added to your library.' : 'Item removed from your library.');
         break;
 
-    case 'check':
-        $contentId = !empty($_GET['content_id']) ? (int)$_GET['content_id'] : 0;
-        $isSaved = Library::isSaved((int)$user['user_id'], $contentId);
-        sendResponse('success', ['is_saved' => $isSaved], 'Status checked.');
-        break;
-
     default:
         sendResponse('error', null, 'Invalid library action.', 400);
 }
