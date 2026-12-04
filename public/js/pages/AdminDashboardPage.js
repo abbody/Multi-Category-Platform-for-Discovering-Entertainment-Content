@@ -8,7 +8,6 @@
 
 function AdminDashboardPage({ onNavigate }) {
     const { user, showToast } = useAuth();
-    const [suggestions, setSuggestions] = [];
     const [statusFilter, setStatusFilter] = React.useState('Pending');
     const [categoryFilter, setCategoryFilter] = React.useState('');
     const [categories, setCategories] = React.useState([]);
@@ -17,27 +16,9 @@ function AdminDashboardPage({ onNavigate }) {
 
     // Selected suggestion for inspect / approve / reject
     const [selectedItem, setSelectedItem] = React.useState(null);
-    const [actionModal, setActionModal] = React.useState(null); // 'approve' | 'reject' | 'create_item'
+    const [actionModal, setActionModal] = React.useState(null); // 'approve' | 'reject' | 'delete_suggestion'
     const [rejectionReason, setRejectionReason] = React.useState('');
-    const [newItemData, setNewItemData] = React.useState({
-        title: '',
-        category_id: 1,
-        genre: '',
-        summary: '',
-        rating: 9.0,
-        release_date: new Date().toISOString().split('T')[0],
-        seasons_volumes: '',
-        cover_image_url: '',
-        developer_author: '',
-        publisher_studio: '',
-        is_trending: 0,
-        is_featured: 1
-    });
-    const [newItemImageFile, setNewItemImageFile] = React.useState(null);
-    const [newItemImagePreview, setNewItemImagePreview] = React.useState('');
-
     const [processing, setProcessing] = React.useState(false);
-    const directFileInputRef = React.useRef(null);
 
     const loadData = async () => {
         setLoading(true);
@@ -143,35 +124,6 @@ function AdminDashboardPage({ onNavigate }) {
         }
     };
 
-    const handleCreateItem = async (e) => {
-        e.preventDefault();
-        setProcessing(true);
-        try {
-            let finalCoverUrl = newItemData.cover_image_url;
-            if (newItemImageFile) {
-                const upRes = await MCD_API.uploadImage(newItemImageFile);
-                finalCoverUrl = upRes.data.url;
-            }
-
-            if (!finalCoverUrl) {
-                finalCoverUrl = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80';
-            }
-
-            await MCD_API.createContent({
-                ...newItemData,
-                cover_image_url: finalCoverUrl
-            });
-            showToast(`Catalog item "${newItemData.title}" published!`);
-            setActionModal(null);
-            setNewItemImageFile(null);
-            setNewItemImagePreview('');
-            onNavigate('#/discover');
-        } catch (err) {
-            showToast(err.message || 'Creation failed', 'error');
-        } finally {
-            setProcessing(false);
-        }
-    };
 
 
     return (
@@ -481,149 +433,6 @@ function AdminDashboardPage({ onNavigate }) {
                     </div>
                 </div>
             )}
-
-            {/* Direct Create Catalog Item Modal */}
-            {actionModal === 'create_item' && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
-                    <div className="bg-surface-container border border-outline-variant/30 text-on-surface w-full max-w-xl rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 my-8 animate-fadeIn">
-                        <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-                            <div className="flex items-center gap-2">
-                                <span className="material-symbols-outlined text-primary">add_to_photos</span>
-                                <h3 className="text-xl font-bold font-['Manrope']">Direct Catalog Entry</h3>
-                            </div>
-                            <button onClick={() => setActionModal(null)} className="text-on-surface-variant hover:text-on-surface">
-                                <span className="material-symbols-outlined">close</span>
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleCreateItem} className="space-y-4 text-xs">
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <label className="font-bold text-on-surface">Title *</label>
-                                    <input 
-                                        type="text" required
-                                        value={newItemData.title}
-                                        onChange={(e) => setNewItemData({ ...newItemData, title: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg p-2.5 text-on-surface outline-none"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="font-bold text-on-surface">Category *</label>
-                                    <select
-                                        value={newItemData.category_id}
-                                        onChange={(e) => setNewItemData({ ...newItemData, category_id: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg p-2.5 text-on-surface outline-none"
-                                    >
-                                        {categories.map(c => (
-                                            <option key={c.category_id} value={c.category_id}>{c.category_name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <GenreSelector 
-                                selectedGenres={newItemData.genre}
-                                onChange={(genres) => setNewItemData({ ...newItemData, genre: genres.join(' / ') })}
-                                label="Primary Genres / Tags *"
-                                required={true}
-                            />
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <label className="font-bold text-on-surface">Author / Developer</label>
-                                    <input 
-                                        type="text"
-                                        placeholder="e.g. FromSoftware / Miyazaki"
-                                        value={newItemData.developer_author}
-                                        onChange={(e) => setNewItemData({ ...newItemData, developer_author: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg p-2.5 text-on-surface outline-none"
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="font-bold text-on-surface">Publisher / Studio</label>
-                                    <input 
-                                        type="text"
-                                        placeholder="e.g. Bandai Namco"
-                                        value={newItemData.publisher_studio}
-                                        onChange={(e) => setNewItemData({ ...newItemData, publisher_studio: e.target.value })}
-                                        className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg p-2.5 text-on-surface outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Device Photo Upload */}
-                            <div className="space-y-2">
-                                <label className="font-bold text-on-surface flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-sm text-primary">add_photo_alternate</span>
-                                    <span>Cover Photo (from Device)</span>
-                                </label>
-                                
-                                <input 
-                                    type="file"
-                                    ref={directFileInputRef}
-                                    accept="image/*"
-                                    onChange={(e) => {
-                                        const file = e.target.files[0];
-                                        if (file) {
-                                            setNewItemImageFile(file);
-                                            setNewItemImagePreview(URL.createObjectURL(file));
-                                        }
-                                    }}
-                                    className="hidden"
-                                />
-
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => directFileInputRef.current?.click()}
-                                        className="px-4 py-2 rounded-lg bg-surface-container-highest hover:bg-surface-bright text-xs font-semibold border border-outline-variant/30 flex items-center gap-1.5"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">upload</span>
-                                        <span>Select Photo from Device</span>
-                                    </button>
-                                    {newItemImageFile && (
-                                        <span className="text-emerald-400 text-xs font-semibold truncate max-w-xs">{newItemImageFile.name}</span>
-                                    )}
-                                </div>
-
-                                {newItemImagePreview && (
-                                    <div className="w-20 h-28 rounded-lg overflow-hidden border border-outline-variant/30 mt-2">
-                                        <img src={newItemImagePreview} alt="Preview" className="w-full h-full object-cover" />
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="space-y-1">
-                                <label className="font-bold text-on-surface">Archival Synopsis *</label>
-                                <textarea 
-                                    rows="3" required
-                                    value={newItemData.summary}
-                                    onChange={(e) => setNewItemData({ ...newItemData, summary: e.target.value })}
-                                    className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg p-2.5 text-on-surface outline-none resize-none"
-                                />
-                            </div>
-
-                            <div className="flex gap-3 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setActionModal(null)}
-                                    className="flex-1 py-2.5 rounded-xl bg-surface-container-highest text-xs font-semibold"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="flex-1 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-lg disabled:opacity-50"
-                                >
-                                    {processing ? 'Publishing...' : 'Add to Catalog'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
 
             {/* Delete Confirmation Modal */}
             {actionModal === 'delete_suggestion' && selectedItem && (
