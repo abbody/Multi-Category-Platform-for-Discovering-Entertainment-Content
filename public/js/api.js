@@ -148,22 +148,16 @@ window.MCD_API = (function() {
             if (categoryId) params.append('category_id', categoryId);
             return request(`admin_suggestions.php?action=list&${params.toString()}`);
         },
-        async approveSuggestion(suggestionId, overrides = {}) {
+        async approveSuggestion(suggestionId) {
             return request('admin_suggestions.php?action=approve', {
                 method: 'POST',
-                body: JSON.stringify({ suggestion_id: suggestionId, overrides })
+                body: JSON.stringify({ suggestion_id: suggestionId })
             });
         },
         async rejectSuggestion(suggestionId, rejectionReason) {
             return request('admin_suggestions.php?action=reject', {
                 method: 'POST',
                 body: JSON.stringify({ suggestion_id: suggestionId, rejection_reason: rejectionReason })
-            });
-        },
-        async updateSuggestion(suggestionId, data) {
-            return request('admin_suggestions.php?action=update', {
-                method: 'POST',
-                body: JSON.stringify({ suggestion_id: suggestionId, ...data })
             });
         },
         async deleteSuggestion(suggestionId) {
