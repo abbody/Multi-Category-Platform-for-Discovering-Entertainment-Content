@@ -19,6 +19,12 @@ switch ($action) {
         $seasonsVolumes = inText($input['seasons_volumes'] ?? null, 100, 'Volumes / episodes', true);
         $developerAuthor = inText($input['developer_author'] ?? null, 150, 'Author / developer / director', true);
         $publisherStudio = inText($input['publisher_studio'] ?? null, 150, 'Publisher / studio / label', true);
+        // Names only: no digits allowed in the author or publisher
+        foreach (['Author / developer / director' => $developerAuthor, 'Publisher / studio / label' => $publisherStudio] as $label => $value) {
+            if (preg_match('/\p{Nd}/u', $value)) {
+                inputError("{$label} cannot contain numbers.");
+            }
+        }
         $rating = inRating($input['rating'] ?? null);
         if ($rating === null) {
             inputError('Rating is required.');
