@@ -53,10 +53,6 @@ class Content {
             $params[] = '%' . $filters['query'] . '%';
         }
 
-        if (!empty($filters['trending'])) {
-            $sql .= " AND c.is_trending = 1";
-        }
-
         if (!empty($filters['featured'])) {
             $sql .= " AND c.is_featured = 1";
         }
@@ -69,6 +65,22 @@ class Content {
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * "Trending Now": items ranked by AutoCatalogSync::refreshTrending().
+     * Ordering by rank first rotates through the categories (each category's #1, then each #2...).
+     */
+    public static function getTrending(int $limit = 6): array {
+        $stmt = DB::getConnection()->prepare("
+            SELECT c.*, cat.category_name
+            FROM Content c
+            JOIN Category cat ON c.category_id = cat.category_id
+            WHERE c.is_trending > 0
+            ORDER BY c.is_trending ASC, c.category_id ASC
+            LIMIT " . max(1, $limit));
+        $stmt->execute();
         return $stmt->fetchAll();
     }
 
