@@ -166,7 +166,7 @@ GQL;
                     'developer_author' => $creator,
                     'publisher_studio' => $studio,
                     'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]), // full list, not the 4 kept
-                    'is_trending'      => 1,
+                    'is_trending'      => 0,
                     'is_featured'      => 1,
                     'created_by'       => 1
                 ]);
@@ -269,7 +269,7 @@ GQL;
                     'developer_author' => $author,
                     'publisher_studio' => null,
                     'is_adult'         => ContentGuard::isAdult(['genre' => implode(', ', $m['genres'] ?? [])]),
-                    'is_trending'      => 1,
+                    'is_trending'      => 0,
                     'is_featured'      => 1,
                     'created_by'       => 1
                 ]);
@@ -353,7 +353,7 @@ GQL;
                         'developer_author' => null,
                         'publisher_studio' => null,
                         'is_adult'         => ContentGuard::tmdbIsAdult($m),
-                        'is_trending'      => 1,
+                        'is_trending'      => 0,
                         'is_featured'      => 1,
                         'created_by'       => 1
                     ]);
@@ -439,7 +439,7 @@ GQL;
                         'developer_author' => null,
                         'publisher_studio' => null,
                         'is_adult'         => ContentGuard::rawgIsAdult($g),
-                        'is_trending'      => 1,
+                        'is_trending'      => 0,
                         'is_featured'      => 1,
                         'created_by'       => 1
                     ]);
@@ -537,7 +537,7 @@ GQL;
                         'developer_author' => $authors,
                         'publisher_studio' => cleanAutoText($v['publisher'] ?? '') ?: null,
                         'is_adult'         => ContentGuard::bookIsAdult($v),
-                        'is_trending'      => 1,
+                        'is_trending'      => 0,
                         'is_featured'      => 1,
                         'created_by'       => 1
                     ]);
@@ -585,6 +585,9 @@ GQL;
             $totalSkipped += ($r['skipped'] ?? 0);
         }
 
+        // Re-rank "Trending Now" from what each source says is popular this week
+        self::refreshTrending();
+
         // Record timestamp for daily sync tracking
         self::recordSync($mode, $totalAdded);
 
@@ -597,6 +600,90 @@ GQL;
             'counts'        => self::getCategoryCounts(),
             'sync_state'    => self::getSyncState()
         ];
+    }
+
+    // -----------------------------------------------------------------------
+    // TRENDING NOW
+    // -----------------------------------------------------------------------
+    /**
+     * Marks the catalog items that are popular right now at each source.
+     * is_trending holds the rank (1 = most popular, 0 = not trending).
+     * Google Books has no popularity signal, so novels are never marked.
+     * A category is only re-ranked when its source answered, so a failed
+     * request keeps the previous ranking instead of emptying the section.
+     *
+     * @return int number of items marked trending
+     */
+    public static function refreshTrending(int $perCategory = 20): int {
+        $lists = [
+            self::CAT_ANIME      => self::aniListTrendingTitles('ANIME', $perCategory),
+            self::CAT_MANGA      => self::aniListTrendingTitles('MANGA', $perCategory),
+            self::CAT_MOVIE      => self::tmdbTrendingTitles($perCategory),
+            self::CAT_VIDEO_GAME => self::rawgTrendingTitles($perCategory),
+        ];
+
+        $pdo  = DB::getConnection();
+        // Categories without a popularity source (novels) are never trending
+        $in = implode(',', array_keys($lists));
+        $pdo->exec("UPDATE Content SET is_trending = 0 WHERE is_trending <> 0 AND category_id NOT IN ({$in})");
+
+        $find = $pdo->prepare('SELECT content_id FROM Content WHERE category_id = ? AND LOWER(title) = LOWER(?) LIMIT 1');
+        $mark = $pdo->prepare('UPDATE Content SET is_trending = ? WHERE content_id = ?');
+        $marked = 0;
+
+        foreach ($lists as $catId => $titles) {
+            if (!$titles) continue; // source unavailable: keep the old ranking
+            $pdo->beginTransaction();
+            try {
+                $pdo->prepare('UPDATE Content SET is_trending = 0 WHERE category_id = ?')->execute([$catId]);
+                $rank = 0;
+                foreach ($titles as $title) {
+                    $find->execute([$catId, $title]);
+                    $id = $find->fetchColumn();
+                    if ($id) {
+                        $mark->execute([++$rank, $id]);
+                    }
+                }
+                $pdo->commit();
+                $marked += $rank;
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+            }
+        }
+        return $marked;
+    }
+
+    /** AniList titles sorted by current trend, built the same way the sync builds them. */
+    private static function aniListTrendingTitles(string $type, int $limit): array {
+        $gql = 'query ($type: MediaType, $perPage: Int) { Page(perPage: $perPage) { media(type: $type, isAdult: false, sort: [TRENDING_DESC]) { title { english romaji } } } }';
+        $res = self::postGraphQL('https://graphql.anilist.co', $gql, ['type' => $type, 'perPage' => $limit]);
+        $titles = [];
+        foreach ($res['data']['Page']['media'] ?? [] as $m) {
+            $t = cleanAutoText($m['title']['english'] ?? '') ?: cleanAutoText($m['title']['romaji'] ?? '');
+            if ($t !== '') $titles[] = $t;
+        }
+        return $titles;
+    }
+
+    /** TMDB movies trending this week. */
+    private static function tmdbTrendingTitles(int $limit): array {
+        $key = getApiKey('TMDB');
+        if ($key === '') return [];
+        $res = self::fetchUrlJson('https://api.themoviedb.org/3/trending/movie/week?api_key=' . urlencode($key) . '&language=en-US');
+        $titles = array_map(fn($m) => cleanAutoText($m['title'] ?? ''), $res['results'] ?? []);
+        return array_slice(array_values(array_filter($titles)), 0, $limit);
+    }
+
+    /** RAWG has no trending list: use the games released in the last year that the most players added. */
+    private static function rawgTrendingTitles(int $limit): array {
+        $key = getApiKey('RAWG');
+        if ($key === '') return [];
+        $dates = date('Y-m-d', strtotime('-12 months')) . ',' . date('Y-m-d');
+        $res = self::fetchUrlJson('https://api.rawg.io/api/games?' . http_build_query([
+            'key' => $key, 'ordering' => '-added', 'dates' => $dates, 'page_size' => $limit,
+        ]));
+        $titles = array_map(fn($g) => cleanAutoText($g['name'] ?? ''), $res['results'] ?? []);
+        return array_values(array_filter($titles));
     }
 
     /**

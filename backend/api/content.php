@@ -35,7 +35,7 @@ switch ($action) {
         break;
 
     case 'trending':
-        $items = Content::getAll(['trending' => true, 'limit' => 6]);
+        $items = Content::getTrending(6);
         sendResponse('success', $items, 'Trending items loaded.');
         break;
 
