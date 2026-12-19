@@ -6,7 +6,6 @@
 function LibraryPage({ onNavigate }) {
     const { user, toggleBookmark, isBookmarked } = useAuth();
     const [items, setItems] = React.useState([]);
-    const [selectedCategory, setSelectedCategory] = React.useState('All');
     const [loading, setLoading] = React.useState(true);
 
     const loadLibrary = async () => {
@@ -57,11 +56,6 @@ function LibraryPage({ onNavigate }) {
         );
     }
 
-    const categories = ['All', ...Array.from(new Set(items.map(i => i.category_name)))];
-    const filteredItems = selectedCategory === 'All'
-        ? items
-        : items.filter(i => i.category_name === selectedCategory);
-
     return (
         <main className="pt-28 pb-32 px-6 max-w-7xl mx-auto space-y-12 animate-fadeIn">
             {/* Header */}
@@ -74,23 +68,6 @@ function LibraryPage({ onNavigate }) {
                         Your bookmarked media.
                     </p>
                 </div>
-
-                {items.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                        {categories.map(cat => (
-                            <button
-                                key={cat}
-                                onClick={() => setSelectedCategory(cat)}
-                                className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${selectedCategory === cat
-                                    ? 'bg-primary text-on-primary shadow-md'
-                                    : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
-                                    }`}
-                            >
-                                {cat}
-                            </button>
-                        ))}
-                    </div>
-                )}
             </div>
 
             {/* Empty Library State */}
@@ -124,16 +101,9 @@ function LibraryPage({ onNavigate }) {
                         </button>
                     </div>
                 </div>
-            ) : filteredItems.length === 0 ? (
-                <div className="text-center py-20 bg-surface-container rounded-2xl border border-outline-variant/20 space-y-3">
-                    <p className="text-sm text-on-surface-variant">No saved items in category "{selectedCategory}".</p>
-                    <button onClick={() => setSelectedCategory('All')} className="text-xs text-primary font-bold hover:underline">
-                        View All Categories
-                    </button>
-                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    {filteredItems.map(item => (
+                    {items.map(item => (
                         <MediaCard
                             key={item.content_id}
                             item={item}
