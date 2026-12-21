@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../config/db_connect.php';
 require_once __DIR__ . '/ContentGuard.php';
 
 class Content {
-    public static function getAll(array $filters = []): array {
+    public static function getAll(array $filters = []): array {  // Catalog search: text, category, genres, limit
         $pdo = DB::getConnection();
         $sql = "SELECT c.*, cat.category_name, u.display_name AS creator_name 
                 FROM Content c
@@ -84,7 +84,7 @@ class Content {
         return $stmt->fetchAll();
     }
 
-    public static function findById(int $id): ?array {
+    public static function findById(int $id): ?array {  // One item + franchise lookup via Gemini
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("SELECT c.*, cat.category_name, u.display_name AS creator_name 
                                FROM Content c
@@ -173,13 +173,13 @@ class Content {
         return $stmt->fetchAll();
     }
 
-    public static function delete(int $id): bool {
+    public static function delete(int $id): bool {  // Delete one item
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("DELETE FROM Content WHERE content_id = ?");
         return $stmt->execute([$id]);
     }
 
-    public static function getPersonalizedRecommendations(?int $userId, int $limit = 6, bool $shuffle = true): array {
+    public static function getPersonalizedRecommendations(?int $userId, int $limit = 6, bool $shuffle = true): array {  // Recommendations from the user's library genres
         $pdo = DB::getConnection();
         
         // Candidate pool size to pull from before selecting/shuffling
@@ -292,7 +292,7 @@ class Content {
         return array_slice($candidates, 0, $limit);
     }
 
-    public static function getCategories(): array {
+    public static function getCategories(): array {  // All categories
         $pdo = DB::getConnection();
         $stmt = $pdo->query("SELECT * FROM Category ORDER BY category_id ASC");
         return $stmt->fetchAll();

@@ -20,7 +20,7 @@ function AdminDashboardPage({ onNavigate }) {
     const [rejectionReason, setRejectionReason] = React.useState('');
     const [processing, setProcessing] = React.useState(false);
 
-    const loadData = async () => {
+    const loadData = async () => {  // Load suggestions + categories
         setLoading(true);
         try {
             const [suggRes, catRes] = await Promise.all([
@@ -62,7 +62,7 @@ function AdminDashboardPage({ onNavigate }) {
         );
     }
 
-    const handleApprove = async () => {
+    const handleApprove = async () => {  // Approve selected suggestion
         if (!selectedItem) return;
         setProcessing(true);
         try {
@@ -78,7 +78,7 @@ function AdminDashboardPage({ onNavigate }) {
         }
     };
 
-    const handleReject = async () => {
+    const handleReject = async () => {  // Reject with reason
         if (!selectedItem) return;
         if (!rejectionReason.trim()) {
             showToast('Please provide a reason for rejection.', 'error');
@@ -99,12 +99,12 @@ function AdminDashboardPage({ onNavigate }) {
         }
     };
 
-    const handleOpenDeleteSuggestion = (item) => {
+    const handleOpenDeleteSuggestion = (item) => {  // Open delete confirm
         setSelectedItem(item);
         setActionModal('delete_suggestion');
     };
 
-    const handleConfirmDeleteSuggestion = async () => {
+    const handleConfirmDeleteSuggestion = async () => {  // Delete selected suggestion
         if (!selectedItem) return;
         setProcessing(true);
         try {

@@ -27,7 +27,7 @@ function SuggestPage({ onNavigate }) {
     const [uploadingImage, setUploadingImage] = React.useState(false);
     const fileInputRef = React.useRef(null);
 
-    const loadData = async () => {
+    const loadData = async () => {  // Load categories + my suggestions
         try {
             const catRes = await MCD_API.getCategories();
             setCategories(catRes.data || []);
@@ -48,7 +48,7 @@ function SuggestPage({ onNavigate }) {
         loadData();
     }, [user]);
 
-    const handleFileChange = (e) => {
+    const handleFileChange = (e) => {  // Picked a cover image
         const file = e.target.files[0];
         if (file) {
             if (file.size > 10 * 1024 * 1024) {
@@ -61,7 +61,7 @@ function SuggestPage({ onNavigate }) {
         }
     };
 
-    const handleDrop = (e) => {
+    const handleDrop = (e) => {  // Dropped a cover image
         e.preventDefault();
         const file = e.dataTransfer.files[0];
         if (file && file.type.startsWith('image/')) {
@@ -75,7 +75,7 @@ function SuggestPage({ onNavigate }) {
         }
     };
 
-    const handleRemoveImage = () => {
+    const handleRemoveImage = () => {  // Remove chosen image
         setImageFile(null);
         setImagePreview('');
         setFormData(prev => ({ ...prev, cover_image_url: '' }));
@@ -84,7 +84,7 @@ function SuggestPage({ onNavigate }) {
         }
     };
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {  // Check all fields, upload, submit
         e.preventDefault();
         if (!user) {
             showToast('Please sign in to submit catalog suggestions.', 'info');

@@ -15,7 +15,7 @@ class DB {
     private static ?PDO $instance = null;
     private static bool $isSqlite = false;
 
-    public static function getConnection(): PDO {
+    public static function getConnection(): PDO {  // MySQL, or SQLite if MySQL is down
         if (self::$instance === null) {
             $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=utf8mb4";
             $options = [
@@ -56,7 +56,7 @@ class DB {
         return self::$instance;
     }
 
-    private static function initSqliteDatabase(PDO $pdo): void {
+    private static function initSqliteDatabase(PDO $pdo): void {  // Create SQLite tables + sample data
         $pdo->exec("
             CREATE TABLE IF NOT EXISTS Category (
                 category_id INTEGER PRIMARY KEY AUTOINCREMENT,

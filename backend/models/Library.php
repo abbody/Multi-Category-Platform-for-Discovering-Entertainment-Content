@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../config/db_connect.php';
 
 class Library {
-    public static function getUserLibrary(int $userId): array {
+    public static function getUserLibrary(int $userId): array {  // User's saved items, newest first
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             SELECT c.*, cat.category_name, l.saved_at
@@ -16,14 +16,14 @@ class Library {
         return $stmt->fetchAll();
     }
 
-    public static function isSaved(int $userId, int $contentId): bool {
+    public static function isSaved(int $userId, int $contentId): bool {  // Is this item saved?
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("SELECT library_id FROM User_Library WHERE user_id = ? AND content_id = ?");
         $stmt->execute([$userId, $contentId]);
         return (bool)$stmt->fetch();
     }
 
-    public static function toggle(int $userId, int $contentId): bool {
+    public static function toggle(int $userId, int $contentId): bool {  // Add if missing, remove if saved
         $pdo = DB::getConnection();
         if (self::isSaved($userId, $contentId)) {
             $stmt = $pdo->prepare("DELETE FROM User_Library WHERE user_id = ? AND content_id = ?");

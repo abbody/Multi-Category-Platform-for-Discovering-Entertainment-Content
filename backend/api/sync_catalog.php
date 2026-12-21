@@ -54,32 +54,32 @@ if ($rawLimit === 'unlimited' || (is_numeric($rawLimit) && ((int)$rawLimit === 0
 set_time_limit(300);
 
 switch ($action) {
-    case 'sync_all':
+    case 'sync_all':  // Import all 5 categories
         $res = AutoCatalogSync::syncAll($limit, $mode);
         sendResponse('success', $res, "Completed automated synchronization: {$res['total_added']} new items added across all systems.");
         break;
 
-    case 'sync_anime':
+    case 'sync_anime':  // Import from AniList
         $res = AutoCatalogSync::syncAnime($limit, $mode);
         sendResponse('success', $res, "AniList Anime sync completed: {$res['added']} new anime added ({$res['skipped']} already present).");
         break;
 
-    case 'sync_manga':
+    case 'sync_manga':  // Import from AniList
         $res = AutoCatalogSync::syncManga($limit, $mode);
         sendResponse('success', $res, "AniList Manga sync completed: {$res['added']} new manga added ({$res['skipped']} already present).");
         break;
 
-    case 'sync_movies':
+    case 'sync_movies':  // Import from TMDB
         $res = AutoCatalogSync::syncMovies($limit, $mode);
         sendResponse('success', $res, "TMDB Movies sync completed: {$res['added']} new movies added ({$res['skipped']} already present).");
         break;
 
-    case 'sync_games':
+    case 'sync_games':  // Import from RAWG
         $res = AutoCatalogSync::syncVideoGames($limit, $mode);
         sendResponse('success', $res, "RAWG Games sync completed: {$res['added']} new video games added ({$res['skipped']} already present).");
         break;
 
-    case 'sync_novels':
+    case 'sync_novels':  // Import from Google Books
         $res = AutoCatalogSync::syncNovels($limit, $mode);
         sendResponse('success', $res, "Google Books sync completed: {$res['added']} new novels added ({$res['skipped']} already present).");
         break;

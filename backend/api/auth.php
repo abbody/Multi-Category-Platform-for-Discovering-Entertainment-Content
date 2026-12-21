@@ -6,11 +6,11 @@ $action = $_GET['action'] ?? '';
 $input = getJsonInput();
 
 switch ($action) {
-    case 'csrf':
+    case 'csrf':  // Give the page its CSRF token
         sendResponse('success', ['csrf_token' => $_SESSION['csrf_token']], 'CSRF token issued.');
         break;
 
-    case 'status':
+    case 'status':  // Who is logged in right now?
         if (!empty($_SESSION['user_id'])) {
             $user = User::findById((int)$_SESSION['user_id']);
             if ($user) {
@@ -26,7 +26,7 @@ switch ($action) {
         ], 'Guest session.');
         break;
 
-    case 'login':
+    case 'login':  // Email + password login
         $email = trim($input['email'] ?? '');
         $password = $input['password'] ?? '';
 
@@ -44,7 +44,7 @@ switch ($action) {
         sendResponse('success', ['user' => $user, 'csrf_token' => $_SESSION['csrf_token']], 'Login successful.');
         break;
 
-    case 'register':
+    case 'register':  // Create a new account
         $email = trim($input['email'] ?? '');
         $displayName = trim($input['display_name'] ?? '');
         $password = $input['password'] ?? '';
@@ -71,7 +71,7 @@ switch ($action) {
         sendResponse('success', ['user' => $newUser, 'csrf_token' => $_SESSION['csrf_token']], 'Account created successfully.');
         break;
 
-    case 'logout':
+    case 'logout':  // End the session
         $_SESSION['user_id'] = null;
         session_destroy();
         session_start();

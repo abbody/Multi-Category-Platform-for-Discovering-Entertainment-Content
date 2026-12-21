@@ -715,7 +715,7 @@ GQL;
         return $added;
     }
 
-    private static function searchAndIngestAniList(string $query, string $type, int $catId): int {
+    private static function searchAndIngestAniList(string $query, string $type, int $catId): int {  // Search import: anime/manga
         $gql = <<<'GQL'
 query ($search: String, $type: MediaType) {
   Page(page: 1, perPage: 4) {
@@ -775,7 +775,7 @@ GQL;
         return $added;
     }
 
-    private static function searchAndIngestTMDB(string $query): int {
+    private static function searchAndIngestTMDB(string $query): int {  // Search import: movies
         $key = getApiKey('TMDB');
         if ($key === '') return 0;
         $url = "https://api.themoviedb.org/3/search/movie?" . http_build_query([
@@ -811,7 +811,7 @@ GQL;
         return $added;
     }
 
-    private static function searchAndIngestRAWG(string $query): int {
+    private static function searchAndIngestRAWG(string $query): int {  // Search import: games
         $key = getApiKey('RAWG');
         if ($key === '') return 0;
         $url = "https://api.rawg.io/api/games?" . http_build_query([
@@ -847,7 +847,7 @@ GQL;
         return $added;
     }
 
-    private static function searchAndIngestBooks(string $query): int {
+    private static function searchAndIngestBooks(string $query): int {  // Search import: novels
         $key = getApiKey('GOOGLE_BOOKS');
         $params = ['q' => $query, 'maxResults' => 3, 'printType' => 'books'];
         if ($key !== '') $params['key'] = $key;
@@ -929,7 +929,7 @@ GQL;
         return sprintf('%04d-%02d-%02d', $y, $mo, $d);
     }
 
-    private static function insertIfMissing(array $data): bool {
+    private static function insertIfMissing(array $data): bool {  // Insert item unless adult, undated or duplicate
         // Hard gate: adult content is never inserted, whatever provider it came from
         if (ContentGuard::isAdult($data)) {
             return false;
@@ -983,7 +983,7 @@ GQL;
         ]);
     }
 
-    private static function postGraphQL(string $url, string $query, array $variables): array {
+    private static function postGraphQL(string $url, string $query, array $variables): array {  // POST a GraphQL query (AniList)
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
@@ -1000,7 +1000,7 @@ GQL;
         return is_string($body) ? (json_decode($body, true) ?: []) : [];
     }
 
-    private static function fetchUrlJson(string $url): array {
+    private static function fetchUrlJson(string $url): array {  // GET a URL and decode the JSON
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,

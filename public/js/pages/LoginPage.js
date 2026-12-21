@@ -9,7 +9,7 @@ function LoginPage({ onNavigate }) {
     const [password, setPassword] = React.useState('');
     const [loading, setLoading] = React.useState(false);
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {  // Email login
         e.preventDefault();
         if (!email.trim() || !password) {
             showToast('Please enter both email and password.', 'error');
@@ -27,7 +27,7 @@ function LoginPage({ onNavigate }) {
         }
     };
 
-    const handleFacebookLogin = () => {
+    const handleFacebookLogin = () => {  // Go to Facebook login
         window.location.href = '../backend/api/facebook_callback.php';
     };
 

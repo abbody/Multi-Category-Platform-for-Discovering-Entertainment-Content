@@ -6,12 +6,12 @@ $user = requireAuth();
 $action = $_GET['action'] ?? 'list';
 
 switch ($action) {
-    case 'list':
+    case 'list':  // User's saved items
         $items = Library::getUserLibrary((int)$user['user_id']);
         sendResponse('success', $items, 'User library loaded.');
         break;
 
-    case 'toggle':
+    case 'toggle':  // Save / unsave an item
         validateCsrf();
         $input = getJsonInput();
         $contentId = !empty($input['content_id']) ? (int)$input['content_id'] : 0;

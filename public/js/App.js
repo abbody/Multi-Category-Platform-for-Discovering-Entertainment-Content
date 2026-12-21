@@ -8,7 +8,7 @@ function App() {
     const { toast } = useAuth();
 
     React.useEffect(() => {
-        const handleHashChange = () => {
+        const handleHashChange = () => {  // URL changed: show the new page
             setCurrentRoute(window.location.hash || '#/');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             setTimeout(() => {
@@ -24,7 +24,7 @@ function App() {
         return () => window.removeEventListener('hashchange', handleHashChange);
     }, []);
 
-    const navigate = (hash) => {
+    const navigate = (hash) => {  // Go to a page
         window.location.hash = hash;
     };
 
