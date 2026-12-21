@@ -11,7 +11,7 @@ function HomePage({ onNavigate }) {
     const [loading, setLoading] = React.useState(true);
     const [recRefreshing, setRecRefreshing] = React.useState(false);
 
-    const initDisqus = () => {
+    const initDisqus = () => {  // Load Disqus on the home page
         // Embed Disqus using unique community thread configuration
         const canonicalUrl = `${window.location.origin}${window.location.pathname}#/`;
         window.disqus_config = function () {
@@ -50,7 +50,7 @@ function HomePage({ onNavigate }) {
         }
     };
 
-    const loadData = async () => {
+    const loadData = async () => {  // Load Trending + Recommended + approved
         setLoading(true);
         try {
             const [trendRes, featRes, suggRes] = await Promise.all([
@@ -75,7 +75,7 @@ function HomePage({ onNavigate }) {
         }
     };
 
-    const handleRefreshRecommended = async () => {
+    const handleRefreshRecommended = async () => {  // Reshuffle recommendations
         setRecRefreshing(true);
         try {
             const res = await MCD_API.getRecommended();
@@ -92,7 +92,7 @@ function HomePage({ onNavigate }) {
         initDisqus();
     }, [user, libraryCount]);
 
-    const handleToggleBookmark = async (contentId) => {
+    const handleToggleBookmark = async (contentId) => {  // Save / unsave, then refresh recs
         await toggleBookmark(contentId);
         handleRefreshRecommended();
     };

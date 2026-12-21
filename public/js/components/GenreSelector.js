@@ -19,7 +19,7 @@ window.GLOBAL_GENRES = [
     'Fiction', 'Literature', 'Comics & Graphic Novels', 'Biography & Autobiography', 'Family'
 ];
 
-function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", allowCustom = true }) {
+function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", allowCustom = true }) {  // Multi-genre picker
     const [searchTerm, setSearchTerm] = React.useState('');
     const [customGenre, setCustomGenre] = React.useState('');
 
@@ -30,7 +30,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
         ? selectedGenres.split('/').map(s => s.trim()).filter(Boolean)
         : [];
 
-    const handleToggleGenre = (genre) => {
+    const handleToggleGenre = (genre) => {  // Select / unselect a genre
         let updated;
         if (selectedArray.includes(genre)) {
             updated = selectedArray.filter(g => g !== genre);
@@ -40,7 +40,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
         onChange(updated);
     };
 
-    const handleAddCustom = (e) => {
+    const handleAddCustom = (e) => {  // Add a typed custom genre
         e?.preventDefault?.();
         const trimmed = customGenre.trim();
         if (trimmed && !selectedArray.includes(trimmed)) {

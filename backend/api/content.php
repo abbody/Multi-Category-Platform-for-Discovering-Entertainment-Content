@@ -12,7 +12,7 @@ if ($action === 'trending' || $action === 'categories') {
 }
 
 switch ($action) {
-    case 'detail':
+    case 'detail':  // One item + related content (detail page)
         if (!$id) {
             sendResponse('error', null, 'Content ID required.', 400);
         }
@@ -23,29 +23,29 @@ switch ($action) {
         sendResponse('success', $item, 'Media details loaded.');
         break;
 
-    case 'categories':
+    case 'categories':  // All 5 categories
         $categories = Content::getCategories();
         sendResponse('success', $categories, 'Categories loaded.');
         break;
 
-    case 'genres':
+    case 'genres':  // Genre list for filters
         $categoryName = inText($_GET['category'] ?? '', 50, 'Category');
         $genres = Content::getDistinctGenres($categoryName);
         sendResponse('success', $genres, 'Genres loaded.');
         break;
 
-    case 'trending':
+    case 'trending':  // Home: Trending Now
         $items = Content::getTrending(6);
         sendResponse('success', $items, 'Trending items loaded.');
         break;
 
-    case 'recommended':
+    case 'recommended':  // Home: Recommended For You
         $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
         $items = Content::getPersonalizedRecommendations($userId, 6);
         sendResponse('success', $items, 'Recommended items loaded.');
         break;
 
-    case 'list':
+    case 'list':  // Catalog list with filters
     default:
         $categoryName = inText($_GET['category'] ?? '', 50, 'Category');
         $limit = inInt($_GET['limit'] ?? null, 1, 200, 'Limit') ?? 50;

@@ -6,7 +6,7 @@ $admin = requireAdmin();
 $action = $_GET['action'] ?? 'list';
 
 switch ($action) {
-    case 'list':
+    case 'list':  // Admin: list suggestions (filter by status/category)
         $status = $_GET['status'] ?? null;
         $categoryId = !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null;
         $filters = [];
@@ -20,7 +20,7 @@ switch ($action) {
         sendResponse('success', $suggestions, 'Admin suggestions queue loaded.');
         break;
 
-    case 'approve':
+    case 'approve':  // Admin: publish suggestion into Content
         validateCsrf();
         $input = getJsonInput();
         $suggestionId = !empty($input['suggestion_id']) ? (int)$input['suggestion_id'] : 0;
@@ -41,7 +41,7 @@ switch ($action) {
         }
         break;
 
-    case 'reject':
+    case 'reject':  // Admin: reject with a reason
         validateCsrf();
         $input = getJsonInput();
         $suggestionId = !empty($input['suggestion_id']) ? (int)$input['suggestion_id'] : 0;
@@ -58,7 +58,7 @@ switch ($action) {
         sendResponse('success', null, 'Suggestion marked as rejected.');
         break;
 
-    case 'delete':
+    case 'delete':  // Admin: delete suggestion (and its published item)
         validateCsrf();
         $input = getJsonInput();
         $suggestionId = !empty($input['suggestion_id']) ? (int)$input['suggestion_id'] : 0;

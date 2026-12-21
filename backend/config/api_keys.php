@@ -35,7 +35,7 @@ if (!defined('API_KEYS')) {
  * Automatically strips accidental brackets [ ] or surrounding whitespace.
  */
 if (!function_exists('getApiKey')) {
-    function getApiKey(string $service): string {
+    function getApiKey(string $service): string {  // Read a key (env var first, then this file)
         $service = strtoupper($service);
         $key = getenv($service . '_API_KEY') ?: (API_KEYS[$service] ?? '');
         $key = trim((string)$key, "[] \t\n\r\0\x0B");

@@ -23,7 +23,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         ? availableGenres
         : window.GLOBAL_GENRES;
 
-    const fetchCategories = async () => {
+    const fetchCategories = async () => {  // Load categories
         try {
             const res = await MCD_API.getCategories();
             setCategories([{ category_id: 0, category_name: 'All' }, ...(res.data || [])]);
@@ -32,7 +32,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         }
     };
 
-    const fetchGenres = async (category = '') => {
+    const fetchGenres = async (category = '') => {  // Load genres for a category
         try {
             const catParam = (category === 'All' || !category) ? '' : category;
             const res = await MCD_API.getGenres(catParam);
@@ -44,7 +44,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         }
     };
 
-    const toggleGenre = (genre) => {
+    const toggleGenre = (genre) => {  // Select / unselect a genre filter
         setCurrentPage(1);
         if (genre === 'All') {
             setSelectedGenres([]);
@@ -58,7 +58,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         }
     };
 
-    const performSearch = async () => {
+    const performSearch = async () => {  // Run search, sort by rating
         setLoading(true);
         try {
             const catParam = selectedCategory === 'All' ? '' : selectedCategory;
@@ -90,7 +90,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         performSearch();
     }, [selectedCategory, selectedGenres]);
 
-    const handleSearchSubmit = (e) => {
+    const handleSearchSubmit = (e) => {  // Search form submitted
         e.preventDefault();
         performSearch();
     };
@@ -103,7 +103,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const paginatedResults = results.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-    const changePage = (newPage) => {
+    const changePage = (newPage) => {  // Go to a results page
         if (newPage >= 1 && newPage <= totalPages) {
             setCurrentPage(newPage);
             const el = document.getElementById('discovery-results-grid');
@@ -115,7 +115,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         }
     };
 
-    const getPageNumbers = () => {
+    const getPageNumbers = () => {  // Page numbers to show
         const pages = [];
         if (totalPages <= 7) {
             for (let i = 1; i <= totalPages; i++) pages.push(i);

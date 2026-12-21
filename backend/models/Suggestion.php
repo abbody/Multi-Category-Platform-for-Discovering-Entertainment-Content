@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../config/db_connect.php';
 require_once __DIR__ . '/Content.php';
 
 class Suggestion {
-    public static function getAll(array $filters = []): array {
+    public static function getAll(array $filters = []): array {  // List suggestions (optional filters)
         $pdo = DB::getConnection();
         $sql = "SELECT s.*, cat.category_name, u.display_name AS submitter_name, u.email AS submitter_email,
                        rev.display_name AS reviewer_name
@@ -36,7 +36,7 @@ class Suggestion {
         return $stmt->fetchAll();
     }
 
-    public static function findById(int $id): ?array {
+    public static function findById(int $id): ?array {  // One suggestion by id
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("SELECT s.*, cat.category_name, u.display_name AS submitter_name, u.email AS submitter_email,
                                       rev.display_name AS reviewer_name
@@ -50,7 +50,7 @@ class Suggestion {
         return $res ?: null;
     }
 
-    public static function create(array $data): int {
+    public static function create(array $data): int {  // Save a new Pending suggestion
         ContentGuard::assertAllowed($data);
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
@@ -140,7 +140,7 @@ class Suggestion {
         }
     }
 
-    public static function reject(int $suggestionId, int $reviewerId, string $reason): bool {
+    public static function reject(int $suggestionId, int $reviewerId, string $reason): bool {  // Mark Rejected with a reason
         $pdo = DB::getConnection();
         $stmt = $pdo->prepare("
             UPDATE Suggestion 

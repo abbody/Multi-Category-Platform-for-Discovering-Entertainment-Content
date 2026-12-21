@@ -6,7 +6,7 @@
 window.MCD_API = (function() {
     let csrfToken = '';
 
-    const getBaseUrl = () => {
+    const getBaseUrl = () => {  // Path to backend/api
         // Automatically determine relative or root API endpoint
         return window.location.pathname.includes('/public')
             ? '../backend/api'
@@ -56,19 +56,19 @@ window.MCD_API = (function() {
         async checkAuth() {
             return request('auth.php?action=status');
         },
-        async login(email, password) {
+        async login(email, password) {  // POST auth.php?action=login
             return request('auth.php?action=login', {
                 method: 'POST',
                 body: JSON.stringify({ email, password })
             });
         },
-        async register(displayName, email, password) {
+        async register(displayName, email, password) {  // POST auth.php?action=register
             return request('auth.php?action=register', {
                 method: 'POST',
                 body: JSON.stringify({ display_name: displayName, email, password })
             });
         },
-        async logout() {
+        async logout() {  // POST auth.php?action=logout
             return request('auth.php?action=logout', { method: 'POST' });
         },
 
@@ -76,20 +76,20 @@ window.MCD_API = (function() {
         async getCategories() {
             return request('content.php?action=categories');
         },
-        async getGenres(category = '') {
+        async getGenres(category = '') {  // Genres for filters
             const query = category ? `&category=${encodeURIComponent(category)}` : '';
             return request(`content.php?action=genres${query}`);
         },
-        async getTrending() {
+        async getTrending() {  // Home: Trending Now
             return request('content.php?action=trending');
         },
-        async getRecommended() {
+        async getRecommended() {  // Home: Recommended
             return request(`content.php?action=recommended&_t=${Date.now()}`);
         },
-        async getContentDetail(id) {
+        async getContentDetail(id) {  // Detail page data
             return request(`content.php?action=detail&id=${id}`);
         },
-        async search(query = '', category = '', genre = '') {
+        async search(query = '', category = '', genre = '') {  // Catalog search
             const params = new URLSearchParams();
             if (query) params.append('q', query);
             if (category) params.append('category', category);
@@ -104,7 +104,7 @@ window.MCD_API = (function() {
                 body: JSON.stringify(payload)
             });
         },
-        async uploadImage(file) {
+        async uploadImage(file) {  // Upload cover image
             const formData = new FormData();
             formData.append('image', file);
             const url = `${getBaseUrl()}/upload.php`;
@@ -123,10 +123,10 @@ window.MCD_API = (function() {
             }
             return data;
         },
-        async getApprovedSuggestions() {
+        async getApprovedSuggestions() {  // Approved suggestions
             return request('suggest.php?action=approved_showcase');
         },
-        async getMySuggestions() {
+        async getMySuggestions() {  // My suggestions
             return request('suggest.php?action=my_suggestions');
         },
 
@@ -134,7 +134,7 @@ window.MCD_API = (function() {
         async getLibrary() {
             return request('library.php?action=list');
         },
-        async toggleLibrary(contentId) {
+        async toggleLibrary(contentId) {  // Save / unsave
             return request('library.php?action=toggle', {
                 method: 'POST',
                 body: JSON.stringify({ content_id: contentId })
@@ -148,19 +148,19 @@ window.MCD_API = (function() {
             if (categoryId) params.append('category_id', categoryId);
             return request(`admin_suggestions.php?action=list&${params.toString()}`);
         },
-        async approveSuggestion(suggestionId) {
+        async approveSuggestion(suggestionId) {  // Admin approve
             return request('admin_suggestions.php?action=approve', {
                 method: 'POST',
                 body: JSON.stringify({ suggestion_id: suggestionId })
             });
         },
-        async rejectSuggestion(suggestionId, rejectionReason) {
+        async rejectSuggestion(suggestionId, rejectionReason) {  // Admin reject
             return request('admin_suggestions.php?action=reject', {
                 method: 'POST',
                 body: JSON.stringify({ suggestion_id: suggestionId, rejection_reason: rejectionReason })
             });
         },
-        async deleteSuggestion(suggestionId) {
+        async deleteSuggestion(suggestionId) {  // Admin delete
             return request('admin_suggestions.php?action=delete', {
                 method: 'POST',
                 body: JSON.stringify({ suggestion_id: suggestionId })
@@ -170,7 +170,7 @@ window.MCD_API = (function() {
         async getCatalogSyncStatus() {
             return request('sync_catalog.php?action=status');
         },
-        async triggerCatalogSync(action = 'sync_all', limit = 100, mode = 'latest') {
+        async triggerCatalogSync(action = 'sync_all', limit = 100, mode = 'latest') {  // Admin catalog import
             const limParam = (limit === 'unlimited' || limit === 0 || limit === '0') ? 'unlimited' : limit;
             return request(`sync_catalog.php?action=${action}&limit=${limParam}&mode=${encodeURIComponent(mode)}`, {
                 method: 'POST'

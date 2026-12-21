@@ -63,7 +63,7 @@ class ContentGuard {
         return null;
     }
 
-    public static function isAdult(array $item): bool {
+    public static function isAdult(array $item): bool {  // true = block this item
         return self::reason($item) !== null;
     }
 
@@ -99,7 +99,7 @@ class ContentGuard {
         return strtoupper((string)($volumeInfo['maturityRating'] ?? '')) === 'MATURE';
     }
 
-    private static function matches(array $terms, string $text): bool {
+    private static function matches(array $terms, string $text): bool {  // Does the text contain any listed term?
         if ($text === '') return false;
         // !== 0 so a pattern error (e.g. invalid UTF-8 returns false) blocks instead of allowing
         return preg_match('/(?<![\p{L}\p{N}])(?:' . implode('|', $terms) . ')(?![\p{L}\p{N}])/iu', $text) !== 0;

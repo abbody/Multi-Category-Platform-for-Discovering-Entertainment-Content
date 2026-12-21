@@ -8,7 +8,7 @@ function LibraryPage({ onNavigate }) {
     const [items, setItems] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
 
-    const loadLibrary = async () => {
+    const loadLibrary = async () => {  // Load saved items
         if (!user) {
             setLoading(false);
             return;

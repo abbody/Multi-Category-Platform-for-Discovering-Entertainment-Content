@@ -4,21 +4,21 @@
 
 const AuthContext = React.createContext(null);
 
-function AuthProvider({ children }) {
+function AuthProvider({ children }) {  // Shares login state with every page
     const [user, setUser] = React.useState(null);
     const [loading, setLoading] = React.useState(true);
     const [libraryIds, setLibraryIds] = React.useState(new Set());
     const [libraryCount, setLibraryCount] = React.useState(0);
     const [toast, setToast] = React.useState(null);
 
-    const showToast = (message, type = 'success') => {
+    const showToast = (message, type = 'success') => {  // Pop-up message
         setToast({ message, type });
         setTimeout(() => {
             setToast(null);
         }, 4000);
     };
 
-    const loadLibrary = async () => {
+    const loadLibrary = async () => {  // Load saved item ids
         try {
             const res = await MCD_API.getLibrary();
             const ids = new Set((res.data || []).map(item => item.content_id));
@@ -30,7 +30,7 @@ function AuthProvider({ children }) {
         }
     };
 
-    const checkSession = async () => {
+    const checkSession = async () => {  // Restore login on page load
         try {
             const res = await MCD_API.checkAuth();
             if (res.data?.user) {
@@ -51,7 +51,7 @@ function AuthProvider({ children }) {
         checkSession();
     }, []);
 
-    const login = async (email, password) => {
+    const login = async (email, password) => {  // Log in, then load library
         const res = await MCD_API.login(email, password);
         setUser(res.data.user);
         await loadLibrary();
@@ -59,7 +59,7 @@ function AuthProvider({ children }) {
         return res.data.user;
     };
 
-    const register = async (displayName, email, password) => {
+    const register = async (displayName, email, password) => {  // Register, then log in
         const res = await MCD_API.register(displayName, email, password);
         setUser(res.data.user);
         await loadLibrary();
@@ -67,7 +67,7 @@ function AuthProvider({ children }) {
         return res.data.user;
     };
 
-    const logout = async () => {
+    const logout = async () => {  // Log out and clear state
         await MCD_API.logout();
         setUser(null);
         setLibraryIds(new Set());
@@ -75,7 +75,7 @@ function AuthProvider({ children }) {
         showToast('Signed out.');
     };
 
-    const toggleBookmark = async (contentId) => {
+    const toggleBookmark = async (contentId) => {  // Save / unsave from any page
         if (!user) {
             showToast('Please sign in to save items to your library.', 'info');
             window.location.hash = '#/login';
@@ -118,6 +118,6 @@ function AuthProvider({ children }) {
     return React.createElement(AuthContext.Provider, { value }, children);
 }
 
-function useAuth() {
+function useAuth() {  // Use login state in a page
     return React.useContext(AuthContext);
 }

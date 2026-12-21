@@ -14,14 +14,14 @@ function DetailPage({ contentId, onNavigate }) {
     const [canScrollLeft, setCanScrollLeft] = React.useState(false);
     const [canScrollRight, setCanScrollRight] = React.useState(true);
 
-    const updateScrollButtons = () => {
+    const updateScrollButtons = () => {  // Show/hide carousel arrows
         const el = carouselTrackRef.current;
         if (!el) return;
         setCanScrollLeft(el.scrollLeft > 5);
         setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 5);
     };
 
-    const handleCarouselScroll = (direction) => {
+    const handleCarouselScroll = (direction) => {  // Scroll related carousel
         const el = carouselTrackRef.current;
         if (!el) return;
         const cardWidth = el.firstElementChild ? el.firstElementChild.offsetWidth + 20 : 220;
@@ -29,7 +29,7 @@ function DetailPage({ contentId, onNavigate }) {
         el.scrollBy({ left: direction === 'left' ? -scrollDist : scrollDist, behavior: 'smooth' });
     };
 
-    const loadDetail = async () => {
+    const loadDetail = async () => {  // Load this item
         setLoading(true);
         setError(null);
         try {
@@ -42,7 +42,7 @@ function DetailPage({ contentId, onNavigate }) {
         }
     };
 
-    const initDisqus = (id, title) => {
+    const initDisqus = (id, title) => {  // Load Disqus comments for this item
         // Universal Code: Configure page URL and page identifier for dynamic item thread
         const canonicalUrl = `${window.location.origin}${window.location.pathname}#/detail/${id}`;
         window.disqus_config = function () {

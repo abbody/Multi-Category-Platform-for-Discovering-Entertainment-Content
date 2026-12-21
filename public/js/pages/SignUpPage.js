@@ -11,7 +11,7 @@ function SignUpPage({ onNavigate }) {
     const [confirmPassword, setConfirmPassword] = React.useState('');
     const [loading, setLoading] = React.useState(false);
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {  // Check form, then register
         e.preventDefault();
         if (!displayName.trim() || !email.trim() || !password) {
             showToast('Please fill in all required fields.', 'error');
