@@ -9,8 +9,6 @@
 function AdminDashboardPage({ onNavigate }) {
     const { user, showToast } = useAuth();
     const [statusFilter, setStatusFilter] = React.useState('Pending');
-    const [categoryFilter, setCategoryFilter] = React.useState('');
-    const [categories, setCategories] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
     const [allSuggestions, setAllSuggestions] = React.useState([]);
 
@@ -20,15 +18,11 @@ function AdminDashboardPage({ onNavigate }) {
     const [rejectionReason, setRejectionReason] = React.useState('');
     const [processing, setProcessing] = React.useState(false);
 
-    const loadData = async () => {  // Load suggestions + categories
+    const loadData = async () => {  // Load suggestions for the selected status
         setLoading(true);
         try {
-            const [suggRes, catRes] = await Promise.all([
-                MCD_API.getAdminSuggestions(statusFilter, categoryFilter),
-                MCD_API.getCategories()
-            ]);
+            const suggRes = await MCD_API.getAdminSuggestions(statusFilter);
             setAllSuggestions(suggRes.data || []);
-            setCategories(catRes.data || []);
         } catch (err) {
             showToast(err.message || 'Error loading admin queue', 'error');
         } finally {
@@ -40,7 +34,7 @@ function AdminDashboardPage({ onNavigate }) {
         if (user && user.role === 'Admin') {
             loadData();
         }
-    }, [user, statusFilter, categoryFilter]);
+    }, [user, statusFilter]);
 
     if (!user || user.role !== 'Admin') {
         return (
@@ -165,22 +159,6 @@ function AdminDashboardPage({ onNavigate }) {
                             <span>{tab}</span>
                         </button>
                     ))}
-                </div>
-
-                <div className="flex items-center gap-3">
-                    <span className="text-xs text-on-surface-variant">Filter by Category:</span>
-                    <select
-                        value={categoryFilter}
-                        onChange={(e) => setCategoryFilter(e.target.value)}
-                        className="bg-surface-container-highest text-on-surface rounded-xl px-3 py-2 border border-outline-variant/30 text-xs outline-none focus:border-primary"
-                    >
-                        <option value="">All Categories</option>
-                        {categories.map(c => (
-                            <option key={c.category_id} value={c.category_id}>
-                                {c.category_name}
-                            </option>
-                        ))}
-                    </select>
                 </div>
             </div>
 
