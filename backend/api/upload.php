@@ -1,8 +1,5 @@
 <?php
-/**
- * Secure Image Upload API Handler
- * Saves uploaded image to public/uploads/ and returns relative URL
- */
+
 
 require_once __DIR__ . '/bootstrap.php';
 
@@ -61,19 +58,24 @@ $input = getJsonInput();
 if (!empty($input['base64_data'])) {
     $data = $input['base64_data'];
     
-    if (preg_match('/^data:image\/(\w+);base64,/', $data, $type)) {
-        $data = substr($data, strpos($data, ',') + 1);
-        $ext = strtolower($type[1]); // jpg, png, etc.
-
-        if (!in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'gif', 'avif'])) {
-            sendResponse('error', null, 'Invalid image format.', 400);
-        }
-        if ($ext === 'jpeg') $ext = 'jpg';
-
-        $data = base64_decode($data);
+    if (is_string($data) && preg_match('/^data:image\/\w+;base64,/', $data)) {
+        $data = base64_decode(substr($data, strpos($data, ',') + 1), true);
         if ($data === false) {
             sendResponse('error', null, 'Base64 decoding failed.', 400);
         }
+
+        // Same rules as a normal upload: max 10MB, and the real content must be an allowed image
+        if (strlen($data) > 10 * 1024 * 1024) {
+            sendResponse('error', null, 'File size exceeds maximum 10MB limit.', 400);
+        }
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = finfo_buffer($finfo, $data);
+        finfo_close($finfo);
+        $allowedMimes = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/avif' => 'avif'];
+        if (!isset($allowedMimes[$mime])) {
+            sendResponse('error', null, 'Invalid image format. Supported formats: JPG, PNG, WEBP, GIF, AVIF.', 400);
+        }
+        $ext = $allowedMimes[$mime];
 
         $filename = 'mcd_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
         $targetDir = dirname(__DIR__, 2) . '/public/uploads';

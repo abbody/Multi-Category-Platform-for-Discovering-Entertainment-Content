@@ -72,19 +72,33 @@ class AutoCatalogSync {
     /**
      * Automatically trigger daily new release sync if > 24 hours have passed.
      */
-    public static function checkAndRunDailySyncIfNeeded(): bool {
-        $state = self::getSyncState();
-        $lastSync = (int)($state['last_sync'] ?? 0);
-        $oneDay = 86400;
-
-        if ((time() - $lastSync) >= $oneDay) {
-            // Touch state first to prevent duplicate concurrent runs
-            self::recordSync('latest', 0);
-            // Run daily sync for new releases (up to 50 new items per category)
-            self::syncAll(50, 'latest');
-            return true;
+    /**
+     * Fallback only: the daily job normally runs from Windows Task Scheduler
+     * (backend/cron/daily_sync.php). If that hasn't run for $maxAgeSeconds,
+     * a page visit runs it instead so the catalog never goes stale.
+     */
+    public static function checkAndRunDailySyncIfNeeded(int $maxAgeSeconds = 129600): bool {
+        $lastSync = (int)(self::getSyncState()['last_sync'] ?? 0);
+        if ((time() - $lastSync) < $maxAgeSeconds) {
+            return false;
         }
-        return false;
+        return self::runDailySync() !== null;
+    }
+
+    /**
+     * The daily job: new releases (up to 50 per category), Trending Now, then
+     * missing ratings of recent releases. Returns null without doing anything
+     * when MySQL is down, so the SQLite fallback copy is never synced into.
+     */
+    public static function runDailySync(): ?array {
+        if (DB::getConnection()->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') {
+            return null;
+        }
+        // Touch state first to prevent duplicate concurrent runs
+        self::recordSync('latest', 0);
+        $result = self::syncAll(50, 'latest');
+        $result['ratings_updated'] = self::refreshRecentRatings();
+        return $result;
     }
 
     // -----------------------------------------------------------------------
@@ -663,6 +677,98 @@ GQL;
             if ($t !== '') $titles[] = $t;
         }
         return $titles;
+    }
+
+    // -----------------------------------------------------------------------
+    // RATING REFRESH
+    // -----------------------------------------------------------------------
+    /**
+     * Items imported before they had enough votes keep a NULL rating forever,
+     * because the sync never re-imports an existing title. This re-checks recent
+     * unrated items at their source and fills in the rating once it exists.
+     * Only an exact match (same title and release year) is accepted, and existing
+     * ratings are never overwritten. Novels are skipped (Google Books search is
+     * too loose to match a book reliably).
+     *
+     * @return array<int, float> content_id => new rating
+     */
+    public static function refreshRecentRatings(int $max = 50): array {
+        $pdo = DB::getConnection();
+        $base = 'SELECT content_id, title, category_id, YEAR(release_date) AS yr FROM Content
+                 WHERE rating IS NULL AND category_id IN (?, ?, ?, ?)
+                 AND release_date BETWEEN CURDATE() - INTERVAL 12 MONTH AND CURDATE()';
+        $cats = [self::CAT_MOVIE, self::CAT_VIDEO_GAME, self::CAT_ANIME, self::CAT_MANGA];
+        $half = max(1, intdiv($max, 2));
+
+        // Newest releases that are at least a week old (enough time to gather votes),
+        // plus a random share so every recent item gets checked over time
+        $newest = $pdo->prepare("$base AND release_date <= CURDATE() - INTERVAL 7 DAY ORDER BY release_date DESC LIMIT $half");
+        $newest->execute($cats);
+        $rows = $newest->fetchAll();
+        $random = $pdo->prepare("$base ORDER BY RAND() LIMIT $half");
+        $random->execute($cats);
+        foreach ($random->fetchAll() as $r) {
+            if (!in_array($r['content_id'], array_column($rows, 'content_id'))) $rows[] = $r;
+        }
+
+        $update = $pdo->prepare('UPDATE Content SET rating = ? WHERE content_id = ? AND rating IS NULL');
+        $updated = [];
+        foreach ($rows as $row) {
+            try {
+                $rating = self::sourceRating($row['title'], (int)$row['category_id'], (int)$row['yr']);
+            } catch (\Throwable $e) {
+                continue; // a failed lookup just leaves the item for the next run
+            }
+            if ($rating !== null && $update->execute([$rating, $row['content_id']]) && $update->rowCount()) {
+                $updated[(int)$row['content_id']] = $rating;
+            }
+        }
+        return $updated;
+    }
+
+    /** Current rating of an exact title + year match at the item's source, or null. */
+    private static function sourceRating(string $title, int $categoryId, int $year): ?float {
+        $same = fn(string $t) => mb_strtolower($t) === mb_strtolower($title);
+
+        if ($categoryId === self::CAT_MOVIE) {
+            $key = getApiKey('TMDB');
+            if ($key === '') return null;
+            $res = self::fetchUrlJson('https://api.themoviedb.org/3/search/movie?' . http_build_query([
+                'api_key' => $key, 'query' => $title, 'primary_release_year' => $year, 'language' => 'en-US',
+            ]));
+            foreach ($res['results'] ?? [] as $m) {
+                if ($same(cleanAutoText($m['title'] ?? '')) && (int)substr($m['release_date'] ?? '', 0, 4) === $year) {
+                    return self::rate($m['vote_average'] ?? 0, $m['vote_count'] ?? 0, 50);
+                }
+            }
+            return null;
+        }
+
+        if ($categoryId === self::CAT_VIDEO_GAME) {
+            $key = getApiKey('RAWG');
+            if ($key === '') return null;
+            $res = self::fetchUrlJson('https://api.rawg.io/api/games?' . http_build_query([
+                'key' => $key, 'search' => $title, 'search_exact' => 'true', 'page_size' => 5,
+            ]));
+            foreach ($res['results'] ?? [] as $g) {
+                if ($same(cleanAutoText($g['name'] ?? '')) && (int)substr($g['released'] ?? '', 0, 4) === $year) {
+                    return self::rate($g['rating'] ?? 0, $g['ratings_count'] ?? 0, 10, 2);
+                }
+            }
+            return null;
+        }
+
+        // Anime / manga (AniList)
+        $gql = 'query ($search: String, $type: MediaType) { Page(perPage: 5) { media(search: $search, type: $type, isAdult: false) { title { english romaji } averageScore startDate { year } } } }';
+        $type = $categoryId === self::CAT_ANIME ? 'ANIME' : 'MANGA';
+        $res = self::postGraphQL('https://graphql.anilist.co', $gql, ['search' => $title, 'type' => $type]);
+        foreach ($res['data']['Page']['media'] ?? [] as $m) {
+            $t = cleanAutoText($m['title']['english'] ?? '') ?: cleanAutoText($m['title']['romaji'] ?? '');
+            if ($same($t) && (int)($m['startDate']['year'] ?? 0) === $year) {
+                return !empty($m['averageScore']) ? round((float)$m['averageScore'] / 10, 1) : null;
+            }
+        }
+        return null;
     }
 
     /** TMDB movies trending this week. */
