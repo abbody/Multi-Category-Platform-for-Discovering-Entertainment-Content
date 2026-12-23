@@ -76,9 +76,11 @@ window.MCD_API = (function() {
         async getCategories() {
             return request('content.php?action=categories');
         },
-        async getGenres(category = '') {  // Genres for filters
-            const query = category ? `&category=${encodeURIComponent(category)}` : '';
-            return request(`content.php?action=genres${query}`);
+        async getGenres(category = '', minCount = null) {  // Genres for filters (minCount: only common ones)
+            const params = new URLSearchParams({ action: 'genres' });
+            if (category) params.append('category', category);
+            if (minCount) params.append('min', minCount);
+            return request(`content.php?${params.toString()}`);
         },
         async getTrending() {  // Home: Trending Now
             return request('content.php?action=trending');

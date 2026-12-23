@@ -5,6 +5,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 // User must be authenticated to upload
 $user = requireAuth();
+validateCsrf();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendResponse('error', null, 'POST request required for upload.', 405);

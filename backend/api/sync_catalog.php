@@ -1,9 +1,5 @@
 <?php
-/**
- * Automated Catalog Sync API Endpoint (Admin Only)
- * GET  backend/api/sync_catalog.php?action=status
- * POST backend/api/sync_catalog.php?action=sync_all|sync_anime|sync_manga|sync_movies|sync_games|sync_novels&limit=100
- */
+
 
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../models/AutoCatalogSync.php';
@@ -31,6 +27,7 @@ if ($action === 'status' && $method === 'GET') {
 if ($method !== 'POST') {
     sendResponse('error', null, 'Method not allowed. Use POST for synchronization.', 405);
 }
+validateCsrf();
 
 // Read body and parameters
 $rawBody = file_get_contents('php://input');
@@ -50,7 +47,7 @@ if ($rawLimit === 'unlimited' || (is_numeric($rawLimit) && ((int)$rawLimit === 0
     $limit = max(10, min(500, (int)$rawLimit));
 }
 
-// Generous execution timeout for multi-page external API fetching
+// execution timeout for multi-page external API fetching
 set_time_limit(300);
 
 switch ($action) {

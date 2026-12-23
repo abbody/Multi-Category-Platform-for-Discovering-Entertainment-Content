@@ -349,6 +349,12 @@ GQL;
                     $title = cleanAutoText($m['title'] ?? '');
                     if ($title === '') continue;
 
+                    if (self::isKnownTitle(self::CAT_MOVIE, $title)) {
+                        $skipped++;
+                        continue;
+                    }
+                    $extras = self::tmdbMovieExtras((int)($m['id'] ?? 0));
+
                     $poster = !empty($m['poster_path']) ? "https://image.tmdb.org/t/p/w500" . $m['poster_path'] : null;
                     $banner = !empty($m['backdrop_path']) ? "https://image.tmdb.org/t/p/w1280" . $m['backdrop_path'] : null;
                     $releaseDate = $m['release_date'] ?? null;
@@ -361,11 +367,11 @@ GQL;
                         'summary'          => cleanAutoText($m['overview'] ?? ''),
                         'rating'           => $rating,
                         'release_date'     => $releaseDate,
-                        'seasons_volumes'  => 'Feature Film',
+                        'seasons_volumes'  => $extras['runtime'],
                         'cover_image_url'  => $poster,
                         'banner_image_url' => $banner,
-                        'developer_author' => null,
-                        'publisher_studio' => null,
+                        'developer_author' => $extras['director'],
+                        'publisher_studio' => $extras['studio'],
                         'is_adult'         => ContentGuard::tmdbIsAdult($m),
                         'is_trending'      => 0,
                         'is_featured'      => 1,
@@ -898,7 +904,8 @@ GQL;
         $added = 0;
         foreach (array_slice($items, 0, 3) as $m) {
             $title = cleanAutoText($m['title'] ?? '');
-            if ($title === '') continue;
+            if ($title === '' || self::isKnownTitle(self::CAT_MOVIE, $title)) continue;
+            $extras = self::tmdbMovieExtras((int)($m['id'] ?? 0));
             $poster = !empty($m['poster_path']) ? "https://image.tmdb.org/t/p/w500" . $m['poster_path'] : null;
             if (self::insertIfMissing([
                 'title'            => $title,
@@ -907,11 +914,11 @@ GQL;
                 'summary'          => cleanAutoText($m['overview'] ?? ''),
                 'rating'           => self::rate($m['vote_average'] ?? 0, $m['vote_count'] ?? 0, 50),
                 'release_date'     => $m['release_date'] ?? null,
-                'seasons_volumes'  => 'Feature Film',
+                'seasons_volumes'  => $extras['runtime'],
                 'cover_image_url'  => $poster,
                 'banner_image_url' => null,
-                'developer_author' => null,
-                'publisher_studio' => null,
+                'developer_author' => $extras['director'],
+                'publisher_studio' => $extras['studio'],
                 'is_adult'         => ContentGuard::tmdbIsAdult($m),
                 'is_trending'      => 0,
                 'is_featured'      => 1,
@@ -1043,6 +1050,50 @@ GQL;
         return sprintf('%04d-%02d-%02d', $y, $mo, $d);
     }
 
+    /** Already in the catalog, or removed by an admin (blocked): no need to fetch or insert it. */
+    private static function isKnownTitle(int $categoryId, string $title): bool {
+        $pdo = DB::getConnection();
+        $inCatalog = $pdo->prepare('SELECT 1 FROM Content WHERE category_id = ? AND LOWER(title) = LOWER(?) LIMIT 1');
+        $inCatalog->execute([$categoryId, $title]);
+        if ($inCatalog->fetchColumn()) {
+            return true;
+        }
+        $blocked = $pdo->prepare('SELECT 1 FROM Blocked_Title WHERE category_id = ? AND title = ? LIMIT 1');
+        $blocked->execute([$categoryId, $title]);
+        return (bool)$blocked->fetchColumn();
+    }
+
+    /**
+     * Runtime, director and main studio of a TMDB movie (TMDB's list results don't
+     * include them). Every value is null when TMDB doesn't have it or the request fails.
+     */
+    public static function tmdbMovieExtras(int $tmdbId): array {
+        $extras = ['runtime' => null, 'director' => null, 'studio' => null];
+        $key = getApiKey('TMDB');
+        if ($tmdbId <= 0 || $key === '') {
+            return $extras;
+        }
+        $d = self::fetchUrlJson("https://api.themoviedb.org/3/movie/{$tmdbId}?" . http_build_query([
+            'api_key' => $key, 'append_to_response' => 'credits', 'language' => 'en-US',
+        ]));
+        if (!empty($d['runtime'])) {
+            $extras['runtime'] = self::formatRuntime((int)$d['runtime']);
+        }
+        foreach ($d['credits']['crew'] ?? [] as $c) {
+            if (($c['job'] ?? '') === 'Director' && !empty($c['name'])) {
+                $extras['director'] = cleanAutoText($c['name']) ?: null;
+                break;
+            }
+        }
+        $extras['studio'] = cleanAutoText($d['production_companies'][0]['name'] ?? '') ?: null;
+        return $extras;
+    }
+
+    /** 142 -> "2h 22m", 58 -> "58m". */
+    public static function formatRuntime(int $minutes): string {
+        return $minutes >= 60 ? intdiv($minutes, 60) . 'h ' . ($minutes % 60) . 'm' : $minutes . 'm';
+    }
+
     /**
      * RAWG's game lists have no description, so adult games without an age rating
      * or adult tags used to slip through. For a game that is new to the catalog,
@@ -1054,9 +1105,7 @@ GQL;
         if (self::sourceDate($g['released'] ?? null) === null || empty($g['id'])) {
             return null;
         }
-        $check = DB::getConnection()->prepare('SELECT 1 FROM Content WHERE category_id = ? AND LOWER(title) = LOWER(?) LIMIT 1');
-        $check->execute([self::CAT_VIDEO_GAME, $title]);
-        if ($check->fetchColumn()) {
+        if (self::isKnownTitle(self::CAT_VIDEO_GAME, $title)) {
             return null;
         }
         $detail = self::fetchUrlJson('https://api.rawg.io/api/games/' . (int)$g['id'] . '?key=' . urlencode(getApiKey('RAWG')));

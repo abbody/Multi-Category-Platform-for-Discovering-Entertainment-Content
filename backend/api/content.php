@@ -30,7 +30,8 @@ switch ($action) {
 
     case 'genres':  // Genre list for filters
         $categoryName = inText($_GET['category'] ?? '', 50, 'Category');
-        $genres = Content::getDistinctGenres($categoryName);
+        $minCount = inInt($_GET['min'] ?? null, 1, 1000, 'Minimum count') ?? 1;  // ?min=N: only genres used N+ times
+        $genres = Content::getDistinctGenres($categoryName, $minCount);
         sendResponse('success', $genres, 'Genres loaded.');
         break;
 
