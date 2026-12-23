@@ -323,7 +323,7 @@ function AdminDashboardPage({ onNavigate }) {
                                                         setSelectedItem(s);
                                                         setActionModal('approve');
                                                     }}
-                                                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95"
+                                                    className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95"
                                                     title="Approve and Publish to Catalog"
                                                 >
                                                     <span className="material-symbols-outlined text-sm">check_circle</span>
@@ -432,7 +432,7 @@ function AdminDashboardPage({ onNavigate }) {
                                 type="button"
                                 disabled={processing}
                                 onClick={handleApprove}
-                                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg disabled:opacity-50"
+                                className="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg disabled:opacity-50"
                             >
                                 {processing ? 'Publishing...' : 'Confirm Approval & Publish'}
                             </button>

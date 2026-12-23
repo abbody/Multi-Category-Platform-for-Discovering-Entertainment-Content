@@ -21,58 +21,59 @@
             darkMode: "class",
             theme: {
                 extend: {
+                    // Dark cinema theme: near-black surfaces, light text, MCD green accents
                     colors: {
-                        "background": "#FFFFFF",
-                        "surface": "#FFFFFF",
-                        "surface-dim": "#F8FAFC",
-                        "surface-bright": "#F1F5F9",
-                        "surface-container-lowest": "#FFFFFF",
-                        "surface-container-low": "#F8FAFC",
-                        "surface-container": "#FFFFFF",
-                        "surface-container-high": "#F1F5F9",
-                        "surface-container-highest": "#EAEAEA",
-                        "surface-variant": "#F1F5F9",
+                        "background": "#0F1115",
+                        "surface": "#0F1115",
+                        "surface-dim": "#0B0D10",
+                        "surface-bright": "#2A2F3A",
+                        "surface-container-lowest": "#0B0D10",
+                        "surface-container-low": "#14171C",
+                        "surface-container": "#181B21",
+                        "surface-container-high": "#20242C",
+                        "surface-container-highest": "#2A2F3A",
+                        "surface-variant": "#20242C",
                         "surface-tint": "#00E676",
                         "primary": "#00E676",
-                        "primary-dim": "#00c853",
-                        "primary-container": "#E8F5E9",
+                        "primary-dim": "#00C853",
+                        "primary-container": "#69F0AE",
                         "primary-fixed": "#B9F6CA",
                         "primary-fixed-dim": "#69F0AE",
-                        "on-primary": "#111111",
+                        "on-primary": "#0B2E1A",
                         "on-primary-container": "#003314",
                         "on-primary-fixed": "#00210B",
                         "on-primary-fixed-variant": "#004D20",
-                        "secondary": "#2CE59B",
-                        "secondary-dim": "#00E676",
+                        "secondary": "#4ADE80",
+                        "secondary-dim": "#22C55E",
                         "secondary-container": "#00E676",
-                        "secondary-fixed": "#E8F5E9",
-                        "secondary-fixed-dim": "#C8E6C9",
-                        "on-secondary": "#111111",
-                        "on-secondary-container": "#111111",
-                        "on-secondary-fixed": "#111111",
-                        "on-secondary-fixed-variant": "#004D20",
-                        "tertiary": "#00B0FF",
-                        "tertiary-dim": "#0091EA",
-                        "tertiary-container": "#E1F5FE",
-                        "tertiary-fixed": "#E1F5FE",
-                        "tertiary-fixed-dim": "#B3E5FC",
-                        "on-tertiary": "#FFFFFF",
-                        "on-tertiary-container": "#01579B",
-                        "on-tertiary-fixed": "#01579B",
-                        "on-tertiary-fixed-variant": "#0277BD",
-                        "error": "#E53935",
-                        "error-dim": "#C62828",
-                        "error-container": "#FFEBEE",
-                        "on-error": "#FFFFFF",
-                        "on-error-container": "#B71C1C",
+                        "secondary-fixed": "#14532D",
+                        "secondary-fixed-dim": "#166534",
+                        "on-secondary": "#0B2E1A",
+                        "on-secondary-container": "#0B2E1A",
+                        "on-secondary-fixed": "#DCFCE7",
+                        "on-secondary-fixed-variant": "#BBF7D0",
+                        "tertiary": "#38BDF8",
+                        "tertiary-dim": "#0EA5E9",
+                        "tertiary-container": "#0C2D44",
+                        "tertiary-fixed": "#0C2D44",
+                        "tertiary-fixed-dim": "#075985",
+                        "on-tertiary": "#04121C",
+                        "on-tertiary-container": "#BAE6FD",
+                        "on-tertiary-fixed": "#BAE6FD",
+                        "on-tertiary-fixed-variant": "#7DD3FC",
+                        "error": "#F87171",
+                        "error-dim": "#EF4444",
+                        "error-container": "#3B1219",
+                        "on-error": "#1A0507",
+                        "on-error-container": "#FECACA",
                         "outline": "#00E676",
-                        "outline-variant": "#EAEAEA",
-                        "on-background": "#111111",
-                        "on-surface": "#111111",
-                        "on-surface-variant": "#4A4A4A",
-                        "inverse-surface": "#111111",
-                        "inverse-on-surface": "#FFFFFF",
-                        "inverse-primary": "#00E676"
+                        "outline-variant": "#2A2F3A",
+                        "on-background": "#F3F4F6",
+                        "on-surface": "#F3F4F6",
+                        "on-surface-variant": "#A3A9B5",
+                        "inverse-surface": "#F3F4F6",
+                        "inverse-on-surface": "#111111",
+                        "inverse-primary": "#00A152"
                     },
                     fontFamily: {
                         headline: ["Manrope", "sans-serif"],
@@ -85,7 +86,7 @@
     </script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css?v=12">
+    <link rel="stylesheet" href="./css/style.css?v=13">
 
     <!-- React 18 and Babel Standalone for Seamless Browser Execution -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -102,7 +103,7 @@
     <!-- React Context and Components (Babel Transpiled) -->
     <script type="text/babel" src="./js/context/AuthContext.js?v=10"></script>
     <script type="text/babel" src="./js/components/GenreSelector.js?v=11"></script>
-    <script type="text/babel" src="./js/components/Navbar.js?v=8"></script>
+    <script type="text/babel" src="./js/components/Navbar.js?v=9"></script>
     <script type="text/babel" src="./js/components/MediaCard.js?v=9"></script>
     <script type="text/babel" src="./js/components/ExternalImportPanel.js?v=9"></script>
     <script type="text/babel" src="./js/pages/HomePage.js?v=14"></script>
@@ -112,10 +113,10 @@
     <script type="text/babel" src="./js/pages/DetailPage.js?v=26"></script>
     <script type="text/babel" src="./js/pages/SuggestPage.js?v=17"></script>
     <script type="text/babel" src="./js/pages/LibraryPage.js?v=7"></script>
-    <script type="text/babel" src="./js/pages/AdminDashboardPage.js?v=20"></script>
+    <script type="text/babel" src="./js/pages/AdminDashboardPage.js?v=21"></script>
     
     <!-- Root App Entry -->
-    <script type="text/babel" src="./js/App.js?v=8"></script>
+    <script type="text/babel" src="./js/App.js?v=9"></script>
 
     <!-- Disqus Comment Count Script (Universal Code Step 1) -->
     <script id="dsq-count-scr" src="//mcd-2.disqus.com/count.js" async></script>
