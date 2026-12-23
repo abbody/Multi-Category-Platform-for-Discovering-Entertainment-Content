@@ -338,7 +338,7 @@ class Content {
      * Get distinct, cleaned genres from imported content catalog.
      * Optionally filtered by category name.
      */
-    public static function getDistinctGenres(string $categoryName = ''): array {
+    public static function getDistinctGenres(string $categoryName = '', int $minCount = 1): array {
         $pdo = DB::getConnection();
         $sql = "SELECT c.genre FROM Content c";
         $params = [];
@@ -359,7 +359,7 @@ class Content {
             'book industries and trade', 'advertising', 'bibliography', 
             'social science', 'language arts & disciplines', 'libraries', 
             'reference', 'political science', 'juvenile nonfiction', 'business & economics',
-            'hentai', 'literary criticism', 'performing arts', 'english'
+            'hentai', 'literary criticism', 'performing arts', 'english', 'books', 'instrumental music'
         ];
 
         foreach ($rows as $genreStr) {
@@ -371,6 +371,7 @@ class Content {
             }
         }
 
+        $counts = array_filter($counts, fn($n) => $n >= $minCount);
         arsort($counts);
         return array_keys(array_slice($counts, 0, 50));
     }

@@ -19,9 +19,25 @@ window.GLOBAL_GENRES = [
     'Fiction', 'Literature', 'Comics & Graphic Novels', 'Biography & Autobiography', 'Family'
 ];
 
-function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", allowCustom = true }) {  // Multi-genre picker
+function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres / Tags *", allowCustom = true, category = '' }) {  // Multi-genre picker
     const [searchTerm, setSearchTerm] = React.useState('');
     const [customGenre, setCustomGenre] = React.useState('');
+    const [categoryGenres, setCategoryGenres] = React.useState([]);
+
+    // Genres the catalog actually uses for this category (10+ items) come first;
+    // the curated worldwide list follows so no option is ever lost.
+    React.useEffect(() => {
+        let active = true;
+        setCategoryGenres([]);
+        if (category) {
+            MCD_API.getGenres(category, 10)
+                .then(res => { if (active && Array.isArray(res.data)) setCategoryGenres(res.data); })
+                .catch(() => {});
+        }
+        return () => { active = false; };
+    }, [category]);
+
+    const genreOptions = [...new Set([...categoryGenres, ...window.GLOBAL_GENRES])];
 
     // Selected array normalization
     const selectedArray = Array.isArray(selectedGenres) 
@@ -49,7 +65,7 @@ function GenreSelector({ selectedGenres = [], onChange, label = "Select Genres /
         }
     };
 
-    const filteredGenres = window.GLOBAL_GENRES.filter(g => 
+    const filteredGenres = genreOptions.filter(g =>
         g.toLowerCase().includes(searchTerm.toLowerCase())
     );
 

@@ -269,11 +269,21 @@ function DetailPage({ contentId, onNavigate }) {
 
                     {/* Metadata Grid Specs */}
                     {(() => {
-                        // Show only what the source gave us; never invent a creator, studio or season text
+                        // Show only what the source gave us; never invent a creator, studio or season text.
+                        // Labels follow the category: [length, creator, company]
+                        const LABELS = {
+                            'Anime':      ['Episodes', 'Director / Creator', 'Studio'],
+                            'Manga':      ['Volumes / Chapters', 'Author', 'Publisher'],
+                            'Novel':      ['Length', 'Author', 'Publisher'],
+                            'Movie':      ['Runtime', 'Director', 'Studio'],
+                            'Video Game': ['Edition', 'Developer', 'Publisher'],
+                        };
+                        const [lengthLabel, creatorLabel, companyLabel] =
+                            LABELS[item.category_name] || ['Season / EP / Volume Pages', 'Author / Studio', 'Publisher'];
                         const specs = [
-                            ['Season / EP / Volume Pages', item.seasons_volumes],
-                            ['Author / Studio', item.developer_author],
-                            ['Publisher', item.publisher_studio],
+                            [lengthLabel, item.seasons_volumes],
+                            [creatorLabel, item.developer_author],
+                            [companyLabel, item.publisher_studio],
                         ].filter(([, value]) => value);
                         if (specs.length === 0) return null;
 

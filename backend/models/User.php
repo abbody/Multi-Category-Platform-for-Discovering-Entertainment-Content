@@ -27,28 +27,7 @@ class User {
         return self::findById($id);
     }
 
-    public static function verifyPassword(string $password, string $hash, ?int $userId = null): bool {  // Check password (upgrades old plain-text ones)
-        // Standard Bcrypt verification
-        if (password_verify($password, $hash)) {
-            return true;
-        }
-
-        // Direct comparison for plain-text entries created manually in phpMyAdmin
-        if ($password === $hash) {
-            // Auto-upgrade plain text to bcrypt in database if userId provided
-            if ($userId) {
-                try {
-                    $pdo = DB::getConnection();
-                    $newHash = password_hash($password, PASSWORD_BCRYPT);
-                    $stmt = $pdo->prepare("UPDATE User SET password_hash = ? WHERE user_id = ?");
-                    $stmt->execute([$newHash, $userId]);
-                } catch (Exception $e) {
-                    // Ignore upgrade failure
-                }
-            }
-            return true;
-        }
-
-        return false;
+    public static function verifyPassword(string $password, string $hash): bool {  // Check password against its bcrypt hash
+        return password_verify($password, $hash);
     }
 }

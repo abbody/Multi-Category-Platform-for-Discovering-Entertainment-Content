@@ -1,8 +1,5 @@
 <?php
-/**
- * REST API Common Bootstrap & Security Handler
- * Strictly adheres to Section 3 and Section 6 of MCDERule.md
- */
+
 
 // Start secure session if not started
 if (session_status() === PHP_SESSION_NONE) {
@@ -14,9 +11,8 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Strictly output JSON only
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, Authorization');
+// No CORS headers: the API is only used by MCD's own pages (same origin),
+// so other websites' scripts cannot read its responses.
 
 // Handle preflight
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
@@ -48,10 +44,8 @@ function getJsonInput(): array {
     return is_array($data) ? $data : [];
 }
 
-// ---------------------------------------------------------------------------
 // Input validation helpers. Each one returns a clean value or ends the request
 // with a JSON 400, so endpoints never see arrays/objects where text is expected.
-// ---------------------------------------------------------------------------
 
 function inputError(string $message): void {
     sendResponse('error', null, $message, 400);
@@ -172,11 +166,7 @@ function validateCsrf(): void {
         $token = $body['csrf_token'] ?? $_POST['csrf_token'] ?? null;
     }
 
-    if (!$token || !hash_equals($_SESSION['csrf_token'], $token)) {
-        // Optional relaxed check in local dev environment if header not forwarded
-        if (!empty($_SERVER['HTTP_HOST']) && strpos($_SERVER['HTTP_HOST'], 'localhost') !== false && empty($token)) {
-            return;
-        }
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
         sendResponse('error', null, 'Invalid or missing CSRF token.', 403);
     }
 }
