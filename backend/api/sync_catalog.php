@@ -19,7 +19,8 @@ if ($action === 'status' && $method === 'GET') {
             'manga' => 'AniList GraphQL (Direct)',
             'movie' => 'The Movie Database (TMDB API)',
             'game'  => 'RAWG Video Games Database',
-            'novel' => 'Google Books API'
+            'novel' => 'Google Books API',
+            'tv'    => 'The Movie Database (TMDB API)'
         ]
     ], 'Catalog sync status retrieved.');
 }
@@ -81,6 +82,11 @@ switch ($action) {
         sendResponse('success', $res, "Google Books sync completed: {$res['added']} new novels added ({$res['skipped']} already present).");
         break;
 
+    case 'sync_tv':  // Import TV series from TMDB
+        $res = AutoCatalogSync::syncTvSeries($limit, $mode);
+        sendResponse('success', $res, "TMDB TV sync completed: {$res['added']} new series added ({$res['skipped']} skipped).");
+        break;
+
     default:
-        sendResponse('error', null, "Unknown sync action: {$action}. Use sync_all, sync_anime, sync_manga, sync_movies, sync_games, or sync_novels.", 400);
+        sendResponse('error', null, "Unknown sync action: {$action}. Use sync_all, sync_anime, sync_manga, sync_movies, sync_games, sync_novels, or sync_tv.", 400);
 }

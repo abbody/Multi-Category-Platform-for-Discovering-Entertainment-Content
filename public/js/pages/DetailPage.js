@@ -277,6 +277,7 @@ function DetailPage({ contentId, onNavigate }) {
                             'Novel':      ['Length', 'Author', 'Publisher'],
                             'Movie':      ['Runtime', 'Director', 'Studio'],
                             'Video Game': ['Edition', 'Developer', 'Publisher'],
+                            'TV Series':  ['Seasons / Episodes', 'Creator', 'Network'],
                         };
                         const [lengthLabel, creatorLabel, companyLabel] =
                             LABELS[item.category_name] || ['Season / EP / Volume Pages', 'Author / Studio', 'Publisher'];
