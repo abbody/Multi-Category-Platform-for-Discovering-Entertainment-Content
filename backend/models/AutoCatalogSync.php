@@ -20,6 +20,7 @@ class AutoCatalogSync {
     const CAT_NOVEL      = 3;
     const CAT_ANIME      = 4;
     const CAT_MANGA      = 5;
+    const CAT_TV_SERIES  = 6;
 
     /**
      * Get current catalog item counts per category.
@@ -601,6 +602,7 @@ GQL;
             'manga' => self::syncManga($limitPerCategory, $mode),
             'movie' => self::syncMovies($limitPerCategory, $mode),
             'game'  => self::syncVideoGames($limitPerCategory, $mode),
+            'tv'    => self::syncTvSeries($limitPerCategory, $mode),
             'novel' => self::syncNovels($limitPerCategory, $mode),
         ];
 
@@ -646,6 +648,7 @@ GQL;
             self::CAT_MANGA      => self::aniListTrendingTitles('MANGA', $perCategory),
             self::CAT_MOVIE      => self::tmdbTrendingTitles($perCategory),
             self::CAT_VIDEO_GAME => self::rawgTrendingTitles($perCategory),
+            self::CAT_TV_SERIES  => self::tmdbTvTrendingTitles($perCategory),
         ];
 
         $pdo  = DB::getConnection();
@@ -707,9 +710,9 @@ GQL;
     public static function refreshRecentRatings(int $max = 50): array {
         $pdo = DB::getConnection();
         $base = 'SELECT content_id, title, category_id, YEAR(release_date) AS yr FROM Content
-                 WHERE rating IS NULL AND category_id IN (?, ?, ?, ?)
+                 WHERE rating IS NULL AND category_id IN (?, ?, ?, ?, ?)
                  AND release_date BETWEEN CURDATE() - INTERVAL 12 MONTH AND CURDATE()';
-        $cats = [self::CAT_MOVIE, self::CAT_VIDEO_GAME, self::CAT_ANIME, self::CAT_MANGA];
+        $cats = [self::CAT_MOVIE, self::CAT_VIDEO_GAME, self::CAT_ANIME, self::CAT_MANGA, self::CAT_TV_SERIES];
         $half = max(1, intdiv($max, 2));
 
         // Newest releases that are at least a week old (enough time to gather votes),
@@ -741,6 +744,20 @@ GQL;
     /** Current rating of an exact title + year match at the item's source, or null. */
     private static function sourceRating(string $title, int $categoryId, int $year): ?float {
         $same = fn(string $t) => mb_strtolower($t) === mb_strtolower($title);
+
+        if ($categoryId === self::CAT_TV_SERIES) {
+            $key = getApiKey('TMDB');
+            if ($key === '') return null;
+            $res = self::fetchUrlJson('https://api.themoviedb.org/3/search/tv?' . http_build_query([
+                'api_key' => $key, 'query' => $title, 'first_air_date_year' => $year, 'language' => 'en-US',
+            ]));
+            foreach ($res['results'] ?? [] as $t) {
+                if ($same(cleanAutoText($t['name'] ?? '')) && (int)substr($t['first_air_date'] ?? '', 0, 4) === $year) {
+                    return self::rate($t['vote_average'] ?? 0, $t['vote_count'] ?? 0, 50);
+                }
+            }
+            return null;
+        }
 
         if ($categoryId === self::CAT_MOVIE) {
             $key = getApiKey('TMDB');
@@ -822,6 +839,9 @@ GQL;
         }
         if ($catLower === 'movie' || $catLower === 'movies' || $catLower === '' || $catLower === 'all') {
             $added += self::searchAndIngestTMDB($query);
+        }
+        if (in_array($catLower, ['tv series', 'tv', 'series', 'show', 'shows', '', 'all'], true)) {
+            $added += self::searchAndIngestTmdbTv($query);
         }
         if ($catLower === 'video game' || $catLower === 'game' || $catLower === 'games' || $catLower === '' || $catLower === 'all') {
             $added += self::searchAndIngestRAWG($query);
@@ -1009,6 +1029,141 @@ GQL;
             }
         }
         return $added;
+    }
+
+    // -----------------------------------------------------------------------
+    // TV SERIES (TMDB)
+    // -----------------------------------------------------------------------
+    public static function syncTvSeries(int $limit = 100, string $mode = 'latest'): array {
+        $key = getApiKey('TMDB');
+        if ($key === '') {
+            return ['service' => 'TMDB', 'category' => 'TV Series', 'error' => 'API key missing', 'added' => 0, 'skipped' => 0];
+        }
+
+        $targetAdded = ($limit > 0 && $limit < 9999) ? min($limit, 50) : 25;
+        $added = 0;
+        $skipped = 0;
+        $details = [];
+        $endpoints = ($mode === 'latest')
+            ? ['tv/on_the_air', 'tv/popular', 'tv/top_rated']
+            : ['tv/popular', 'tv/top_rated'];
+
+        foreach ($endpoints as $endpoint) {
+            $emptyPages = 0;
+            for ($page = 1; $page <= 20 && $added < $targetAdded; $page++) {
+                $data = self::fetchUrlJson("https://api.themoviedb.org/3/{$endpoint}?api_key={$key}&language=en-US&page={$page}");
+                $items = $data['results'] ?? [];
+                if (empty($items)) break;
+
+                $pageAdded = 0;
+                foreach ($items as $t) {
+                    if ($added >= $targetAdded) break;
+                    $row = self::tmdbTvRow($t);
+                    if ($row !== null && self::insertIfMissing($row)) {
+                        $added++;
+                        $pageAdded++;
+                        $details[] = $row['title'];
+                    } else {
+                        $skipped++;
+                    }
+                }
+
+                $emptyPages = $pageAdded === 0 ? $emptyPages + 1 : 0;
+                if ($emptyPages >= 6 || $page >= ($data['total_pages'] ?? 1)) break;
+            }
+            if ($added >= $targetAdded) break;
+        }
+
+        return ['service' => 'TMDB', 'category' => 'TV Series', 'mode' => $mode, 'added' => $added, 'skipped' => $skipped, 'items' => $details];
+    }
+
+    private static function searchAndIngestTmdbTv(string $query): int {  // Search import: TV series
+        $key = getApiKey('TMDB');
+        if ($key === '') return 0;
+        $data = self::fetchUrlJson('https://api.themoviedb.org/3/search/tv?' . http_build_query([
+            'api_key' => $key, 'query' => $query, 'include_adult' => 'false', 'language' => 'en-US', 'page' => 1,
+        ]));
+        $added = 0;
+        foreach (array_slice($data['results'] ?? [], 0, 3) as $t) {
+            $row = self::tmdbTvRow($t);
+            if ($row !== null && self::insertIfMissing($row)) {
+                $added++;
+            }
+        }
+        return $added;
+    }
+
+    /** TMDB TV genre ids (they differ from the movie ids). */
+    private const TMDB_TV_GENRES = [
+        10759 => 'Action & Adventure', 16 => 'Animation', 35 => 'Comedy', 80 => 'Crime', 99 => 'Documentary',
+        18 => 'Drama', 10751 => 'Family', 10762 => 'Kids', 9648 => 'Mystery', 10764 => 'Reality',
+        10765 => 'Sci-Fi & Fantasy', 10766 => 'Soap', 10768 => 'War & Politics', 37 => 'Western',
+    ];
+
+    /**
+     * One TMDB show as a catalog row, or null to skip it: no name, already in the
+     * catalog or blocked, a daily news/talk programme, or Japanese animation
+     * (that is anime, which AniList already supplies, so it would appear twice).
+     */
+    private static function tmdbTvRow(array $t): ?array {
+        $title = cleanAutoText($t['name'] ?? '');
+        $genreIds = array_map('intval', $t['genre_ids'] ?? []);
+        if ($title === ''
+            || array_intersect($genreIds, [10763, 10767])                                         // News, Talk
+            || (in_array(16, $genreIds, true) && in_array('JP', $t['origin_country'] ?? [], true)) // anime
+            || self::isKnownTitle(self::CAT_TV_SERIES, $title)) {
+            return null;
+        }
+
+        $extras = self::tmdbTvExtras((int)($t['id'] ?? 0));
+        $genres = array_filter(array_map(fn($id) => self::TMDB_TV_GENRES[$id] ?? null, $genreIds));
+
+        return [
+            'title'            => $title,
+            'category_id'      => self::CAT_TV_SERIES,
+            'genre'            => $genres ? implode(', ', $genres) : 'TV Series',
+            'summary'          => cleanAutoText($t['overview'] ?? ''),
+            'rating'           => self::rate($t['vote_average'] ?? 0, $t['vote_count'] ?? 0, 50),
+            'release_date'     => $t['first_air_date'] ?? null,
+            'seasons_volumes'  => $extras['length'],
+            'cover_image_url'  => !empty($t['poster_path']) ? 'https://image.tmdb.org/t/p/w500' . $t['poster_path'] : null,
+            'banner_image_url' => !empty($t['backdrop_path']) ? 'https://image.tmdb.org/t/p/w1280' . $t['backdrop_path'] : null,
+            'developer_author' => $extras['creator'],
+            'publisher_studio' => $extras['network'],
+            'is_adult'         => ContentGuard::tmdbIsAdult($t),
+            'is_trending'      => 0,
+            'is_featured'      => 1,
+            'created_by'       => 1,
+        ];
+    }
+
+    /** Seasons/episodes, creator and network of a TMDB show; each null when unknown. */
+    private static function tmdbTvExtras(int $tmdbId): array {
+        $extras = ['length' => null, 'creator' => null, 'network' => null];
+        $key = getApiKey('TMDB');
+        if ($tmdbId <= 0 || $key === '') {
+            return $extras;
+        }
+        $d = self::fetchUrlJson("https://api.themoviedb.org/3/tv/{$tmdbId}?" . http_build_query(['api_key' => $key, 'language' => 'en-US']));
+        $seasons = (int)($d['number_of_seasons'] ?? 0);
+        $episodes = (int)($d['number_of_episodes'] ?? 0);
+        $parts = [];
+        if ($seasons > 0)  $parts[] = $seasons . ($seasons === 1 ? ' Season' : ' Seasons');
+        if ($episodes > 0) $parts[] = $episodes . ($episodes === 1 ? ' Episode' : ' Episodes');
+        $extras['length'] = $parts ? implode(' · ', $parts) : null;
+        $creators = array_filter(array_map(fn($c) => cleanAutoText($c['name'] ?? ''), $d['created_by'] ?? []));
+        $extras['creator'] = $creators ? implode(', ', array_slice($creators, 0, 2)) : null;
+        $extras['network'] = cleanAutoText($d['networks'][0]['name'] ?? ($d['production_companies'][0]['name'] ?? '')) ?: null;
+        return $extras;
+    }
+
+    /** TMDB shows trending this week (same title rules as the import). */
+    private static function tmdbTvTrendingTitles(int $limit): array {
+        $key = getApiKey('TMDB');
+        if ($key === '') return [];
+        $res = self::fetchUrlJson('https://api.themoviedb.org/3/trending/tv/week?api_key=' . urlencode($key) . '&language=en-US');
+        $titles = array_map(fn($t) => cleanAutoText($t['name'] ?? ''), $res['results'] ?? []);
+        return array_slice(array_values(array_filter($titles)), 0, $limit);
     }
 
     private const TMDB_GENRES = [

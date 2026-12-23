@@ -105,7 +105,7 @@ function HomePage({ onNavigate }) {
                     Centralized Media Discovery
                 </h1>
                 <p className="text-on-surface-variant text-base sm:text-lg leading-relaxed">
-                    Explore curated metadata, cross-category lineages, and community archives spanning video games, cinema, anime, manga, and novel.
+                    Explore curated metadata, cross-category lineages, and community archives spanning video games, cinema, TV series, anime, manga, and novels.
                 </p>
             </div>
 

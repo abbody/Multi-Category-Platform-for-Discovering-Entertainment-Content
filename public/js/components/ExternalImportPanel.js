@@ -103,13 +103,14 @@ function ExternalImportPanel({ onImported }) {
                     )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     {[
                         { id: 'anime', label: 'Anime', provider: 'AniList', icon: 'animation', catId: 4, action: 'sync_anime' },
                         { id: 'manga', label: 'Manga', provider: 'AniList', icon: 'menu_book', catId: 5, action: 'sync_manga' },
                         { id: 'movie', label: 'Movie', provider: 'TMDB', icon: 'movie', catId: 2, action: 'sync_movies' },
                         { id: 'game', label: 'Video Game', provider: 'RAWG', icon: 'sports_esports', catId: 1, action: 'sync_games' },
                         { id: 'novel', label: 'Novel', provider: 'Google Books', icon: 'auto_stories', catId: 3, action: 'sync_novels' },
+                        { id: 'tv', label: 'TV Series', provider: 'TMDB', icon: 'live_tv', catId: 6, action: 'sync_tv' },
                     ].map(c => {
                         const count = syncCounts.find(sc => Number(sc.category_id) === c.catId)?.total_items || 0;
                         const isThisSyncing = syncing && syncTarget === c.action;
