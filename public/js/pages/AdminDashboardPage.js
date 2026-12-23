@@ -6,6 +6,80 @@
  */
 
 
+/** Items users reported, with Keep (dismiss) / Remove actions. Hidden when there are no reports. */
+function ReportedContentPanel({ onNavigate }) {
+    const { showToast } = useAuth();
+    const [items, setItems] = React.useState([]);
+    const [confirmId, setConfirmId] = React.useState(null);   // item waiting for a second "Remove" click
+    const [busyId, setBusyId] = React.useState(null);
+
+    const load = async () => {  // Load reported items
+        try {
+            const res = await MCD_API.getReports();
+            setItems(res.data || []);
+        } catch (err) {
+            showToast(err.message || 'Could not load reports', 'error');
+        }
+    };
+
+    React.useEffect(() => { load(); }, []);
+
+    const act = async (item, action) => {  // Keep or remove a reported item
+        setBusyId(item.content_id);
+        try {
+            if (action === 'remove') {
+                await MCD_API.removeContent(item.content_id, 'Reported: ' + item.reports.map(r => r.reason).join(' | ').slice(0, 480));
+                showToast(`"${item.title}" was removed from the catalog.`);
+            } else {
+                await MCD_API.dismissReports(item.content_id);
+                showToast(`Kept "${item.title}"; its reports were cleared.`);
+            }
+            setConfirmId(null);
+            load();
+        } catch (err) {
+            showToast(err.message || 'Action failed', 'error');
+        } finally {
+            setBusyId(null);
+        }
+    };
+
+    if (items.length === 0) return null;
+
+    return (
+        <section className="space-y-4 bg-error-container/40 rounded-2xl p-6 border border-error/30">
+            <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-error">flag</span>
+                <h2 className="text-lg font-bold text-on-surface font-['Manrope']">Reported Content ({items.length})</h2>
+            </div>
+            <div className="space-y-3">
+                {items.map(item => (
+                    <div key={item.content_id} className="bg-surface-container rounded-xl p-4 border border-outline-variant/20 flex flex-col sm:flex-row gap-4">
+                        <img src={item.cover_image_url} alt="" className="w-14 h-20 object-cover rounded-lg shrink-0" />
+                        <div className="flex-1 min-w-0 space-y-1">
+                            <p className="font-bold text-on-surface truncate">{item.title}</p>
+                            <p className="text-xs text-on-surface-variant">{item.category_name} · {item.reports.length} {item.reports.length === 1 ? 'report' : 'reports'}</p>
+                            <ul className="text-xs text-on-surface-variant space-y-0.5">
+                                {item.reports.slice(0, 3).map((r, i) => (
+                                    <li key={i}>“{r.reason}” <span className="opacity-60">by {r.reporter}</span></li>
+                                ))}
+                            </ul>
+                        </div>
+                        <div className="flex sm:flex-col gap-2 shrink-0">
+                            <button onClick={() => onNavigate(`#/detail/${item.content_id}`)} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-highest text-on-surface hover:bg-surface-bright">View</button>
+                            <button onClick={() => act(item, 'dismiss')} disabled={busyId === item.content_id} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-container-highest text-on-surface hover:bg-surface-bright disabled:opacity-50">Keep</button>
+                            {confirmId === item.content_id ? (
+                                <button onClick={() => act(item, 'remove')} disabled={busyId === item.content_id} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-error text-on-error disabled:opacity-50">Confirm remove</button>
+                            ) : (
+                                <button onClick={() => setConfirmId(item.content_id)} className="px-3 py-1.5 rounded-lg text-xs font-bold text-error border border-error/40 hover:bg-error-container">Remove</button>
+                            )}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </section>
+    );
+}
+
 function AdminDashboardPage({ onNavigate }) {
     const { user, showToast } = useAuth();
     const [statusFilter, setStatusFilter] = React.useState('Pending');
@@ -142,6 +216,9 @@ function AdminDashboardPage({ onNavigate }) {
 
             {/* External Import (Automated Catalog Synchronization) */}
             <ExternalImportPanel onImported={() => loadData()} />
+
+            {/* Items users reported */}
+            <ReportedContentPanel onNavigate={onNavigate} />
 
             {/* Filter Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface-container/70 rounded-2xl p-4 border border-outline-variant/20 backdrop-blur-md">

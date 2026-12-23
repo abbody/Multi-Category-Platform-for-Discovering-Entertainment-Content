@@ -89,11 +89,13 @@ window.MCD_API = (function() {
         async getContentDetail(id) {  // Detail page data
             return request(`content.php?action=detail&id=${id}`);
         },
-        async search(query = '', category = '', genre = '') {  // Catalog search
+        async search(query = '', category = '', genre = '', page = null, perPage = null) {  // Catalog search (one page when page is given)
             const params = new URLSearchParams();
             if (query) params.append('q', query);
             if (category) params.append('category', category);
             if (genre) params.append('genre', genre);
+            if (page) params.append('page', page);
+            if (perPage) params.append('per_page', perPage);
             return request(`search.php?${params.toString()}`);
         },
 
@@ -166,6 +168,29 @@ window.MCD_API = (function() {
                 body: JSON.stringify({ suggestion_id: suggestionId })
             });
         },
+        // Content reports
+        async reportContent(contentId, reason) {  // User reports an item
+            return request('reports.php?action=submit', {
+                method: 'POST',
+                body: JSON.stringify({ content_id: contentId, reason })
+            });
+        },
+        async getReports() {  // Admin: reported items
+            return request('reports.php?action=list');
+        },
+        async dismissReports(contentId) {  // Admin: item is fine
+            return request('reports.php?action=dismiss', {
+                method: 'POST',
+                body: JSON.stringify({ content_id: contentId })
+            });
+        },
+        async removeContent(contentId, reason = '') {  // Admin: remove item, block re-import
+            return request('reports.php?action=remove', {
+                method: 'POST',
+                body: JSON.stringify({ content_id: contentId, reason })
+            });
+        },
+
         // Automated Catalog Synchronization Engine (Admin)
         async getCatalogSyncStatus() {
             return request('sync_catalog.php?action=status');

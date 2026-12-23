@@ -10,6 +10,42 @@ function DetailPage({ contentId, onNavigate }) {
     const [loading, setLoading] = React.useState(true);
     const [error, setError] = React.useState(null);
 
+    // Report (users) / Remove from catalog (admins)
+    const [modal, setModal] = React.useState(null);   // 'report' | 'remove' | null
+    const [reason, setReason] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const isAdmin = user && user.role === 'Admin';
+
+    const openModal = (type) => { setReason(''); setModal(type); };
+
+    const handleReport = async () => {  // Send the user's report
+        if (!reason.trim()) { showToast('Please say what is wrong with this item.', 'error'); return; }
+        setBusy(true);
+        try {
+            await MCD_API.reportContent(item.content_id, reason.trim());
+            showToast('Thanks, an administrator will review this item.', 'success');
+            setModal(null);
+        } catch (err) {
+            showToast(err.message || 'Report failed', 'error');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const handleRemove = async () => {  // Admin: remove the item for good
+        setBusy(true);
+        try {
+            await MCD_API.removeContent(item.content_id, reason.trim());
+            showToast(`"${item.title}" was removed from the catalog.`, 'success');
+            setModal(null);
+            onNavigate('#/discover');
+        } catch (err) {
+            showToast(err.message || 'Remove failed', 'error');
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const carouselTrackRef = React.useRef(null);
     const [canScrollLeft, setCanScrollLeft] = React.useState(false);
     const [canScrollRight, setCanScrollRight] = React.useState(true);
@@ -175,6 +211,29 @@ function DetailPage({ contentId, onNavigate }) {
                             <span>{isSaved ? 'Saved in Library' : 'Save to Library'}</span>
                         </button>
                     </div>
+
+                    {/* Report (users) / Remove (admins) */}
+                    {user && (
+                        <div className="flex justify-center">
+                            {isAdmin ? (
+                                <button
+                                    onClick={() => openModal('remove')}
+                                    className="text-xs font-semibold text-error hover:underline flex items-center gap-1"
+                                >
+                                    <span className="material-symbols-outlined text-sm">delete</span>
+                                    <span>Remove from catalog</span>
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={() => openModal('report')}
+                                    className="text-xs font-semibold text-on-surface-variant hover:text-error flex items-center gap-1"
+                                >
+                                    <span className="material-symbols-outlined text-sm">flag</span>
+                                    <span>Report this item</span>
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {/* Right: Metadata Info */}
@@ -212,7 +271,7 @@ function DetailPage({ contentId, onNavigate }) {
                     {(() => {
                         // Show only what the source gave us; never invent a creator, studio or season text
                         const specs = [
-                            ['Season / Volume', item.seasons_volumes],
+                            ['Season / EP / Volume Pages', item.seasons_volumes],
                             ['Author / Studio', item.developer_author],
                             ['Publisher', item.publisher_studio],
                         ].filter(([, value]) => value);
@@ -367,6 +426,46 @@ function DetailPage({ contentId, onNavigate }) {
                     </noscript>
                 </div>
             </section>
+
+            {/* Report / Remove confirmation window */}
+            {modal && (
+                <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => !busy && setModal(null)}>
+                    <div className="bg-surface-container-high rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl border border-outline-variant/30" onClick={(e) => e.stopPropagation()}>
+                        <h3 className="text-lg font-bold text-on-surface font-['Manrope']">
+                            {modal === 'report' ? 'Report this item' : 'Remove from catalog'}
+                        </h3>
+                        <p className="text-sm text-on-surface-variant">
+                            {modal === 'report'
+                                ? <>Tell the administrators what is wrong with <strong className="text-on-surface">{item.title}</strong> (for example: adult content, wrong information).</>
+                                : <>This permanently deletes <strong className="text-on-surface">{item.title}</strong>, removes it from every library, and stops the daily sync from adding it again.</>}
+                        </p>
+                        <textarea
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            maxLength={500}
+                            rows={3}
+                            placeholder={modal === 'report' ? 'What is wrong? (required)' : 'Reason (optional)'}
+                            className="w-full bg-surface-container-highest border border-outline-variant/30 focus:border-primary rounded-xl p-3 text-sm text-on-surface outline-none"
+                        />
+                        <div className="flex justify-end gap-3">
+                            <button
+                                onClick={() => setModal(null)}
+                                disabled={busy}
+                                className="px-4 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:bg-surface-bright"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={modal === 'report' ? handleReport : handleRemove}
+                                disabled={busy}
+                                className={`px-4 py-2 rounded-xl text-sm font-bold disabled:opacity-50 ${modal === 'report' ? 'bg-primary text-on-primary' : 'bg-error text-on-error'}`}
+                            >
+                                {busy ? 'Please wait…' : modal === 'report' ? 'Send report' : 'Remove permanently'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

@@ -32,23 +32,29 @@ if ($limitParam === null || $limitParam === '' || $limitParam === '0' || $limitP
     $limit = inInt($limitParam, 1, 5000, 'Limit');
 }
 
+// Optional paging: ?page=N&per_page=M returns one page plus the total count
+$page = inInt($_GET['page'] ?? null, 1, 100000, 'Page');
+if ($page !== null) {
+    $limit = inInt($_GET['per_page'] ?? null, 1, 100, 'Per page') ?? 12;
+}
+
 $filters = [
     'query' => $query,
     'category_id' => $categoryId,
     'category_name' => $categoryName,
     'genre' => $genre,
     'genres' => $genres,
-    'limit' => $limit
+    'limit' => $limit,
+    'offset' => $page !== null ? ($page - 1) * $limit : 0,
 ];
 
-$results = Content::getAll($filters);
+$total = Content::countAll($filters);
 
 // If local catalog has 0 results for a search query, automatically ingest from external APIs
-if (empty($results) && mb_strlen($query) >= 2) {
+if ($total === 0 && mb_strlen($query) >= 2) {
     try {
-        $added = AutoCatalogSync::autoIngestForQuery($query, $categoryName);
-        if ($added > 0) {
-            $results = Content::getAll($filters);
+        if (AutoCatalogSync::autoIngestForQuery($query, $categoryName) > 0) {
+            $total = Content::countAll($filters);
         }
     } catch (\Throwable $e) {
         // Fallback silently to empty results if third-party provider is unreachable
@@ -56,8 +62,11 @@ if (empty($results) && mb_strlen($query) >= 2) {
     }
 }
 
+$results = $total > 0 ? Content::getAll($filters) : [];
+
 sendResponse('success', [
     'query' => $query,
-    'total' => count($results),
+    'total' => $page !== null ? $total : count($results),
+    'page'  => $page,
     'items' => $results
 ], 'Search completed.');

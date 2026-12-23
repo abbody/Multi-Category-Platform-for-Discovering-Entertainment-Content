@@ -1090,6 +1090,13 @@ GQL;
             return false;
         }
 
+        // An admin removed this title from the catalog: never bring it back
+        $blocked = $pdo->prepare('SELECT 1 FROM Blocked_Title WHERE category_id = ? AND title = ? LIMIT 1');
+        $blocked->execute([$data['category_id'], $data['title']]);
+        if ($blocked->fetchColumn()) {
+            return false;
+        }
+
         $cover = $data['cover_image_url'] ?? null;
         if (!$cover || !filter_var($cover, FILTER_VALIDATE_URL)) {
             $cover = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80';
