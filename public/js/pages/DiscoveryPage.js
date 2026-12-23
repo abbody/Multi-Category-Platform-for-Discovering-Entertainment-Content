@@ -11,6 +11,7 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
     const [selectedGenres, setSelectedGenres] = React.useState([]);
     const [categories, setCategories] = React.useState([]);
     const [results, setResults] = React.useState([]);
+    const [totalItems, setTotalItems] = React.useState(0);
     const [loading, setLoading] = React.useState(true);
     const [showAllGenres, setShowAllGenres] = React.useState(false);
     const [currentPage, setCurrentPage] = React.useState(1);
@@ -58,23 +59,24 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
         }
     };
 
-    const performSearch = async () => {  // Run search, sort by rating
+    // Only the newest request may update the page (a slow older one could finish last)
+    const searchRequestId = React.useRef(0);
+
+    const performSearch = async (page = 1) => {  // Load one page of results (server sorts by rating)
+        const requestId = ++searchRequestId.current;
         setLoading(true);
         try {
             const catParam = selectedCategory === 'All' ? '' : selectedCategory;
             const genreParam = selectedGenres.join(',');
-            const res = await MCD_API.search(searchQuery, catParam, genreParam);
-            let items = res.data?.items || [];
-
-            // Highest rated first; unrated items (null rating) go last
-            items.sort((a, b) => (b.rating == null ? -1 : parseFloat(b.rating)) - (a.rating == null ? -1 : parseFloat(a.rating)));
-
-            setResults(items);
-            setCurrentPage(1);
+            const res = await MCD_API.search(searchQuery, catParam, genreParam, page, ITEMS_PER_PAGE);
+            if (requestId !== searchRequestId.current) return;
+            setResults(res.data?.items || []);
+            setTotalItems(res.data?.total || 0);
+            setCurrentPage(page);
         } catch (err) {
             console.error('Search error', err);
         } finally {
-            setLoading(false);
+            if (requestId === searchRequestId.current) setLoading(false);
         }
     };
 
@@ -87,25 +89,23 @@ function DiscoveryPage({ onNavigate, initialQuery = '', initialCategory = '' }) 
     }, [selectedCategory]);
 
     React.useEffect(() => {
-        performSearch();
+        performSearch(1);
     }, [selectedCategory, selectedGenres]);
 
     const handleSearchSubmit = (e) => {  // Search form submitted
         e.preventDefault();
-        performSearch();
+        performSearch(1);
     };
 
     const displayedGenres = showAllGenres ? allGenresList : allGenresList.slice(0, 18);
 
-    // Pagination calculations
-    const totalItems = results.length;
+    // Pagination: the server sends one page; totalItems is the full match count
     const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE) || 1;
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const paginatedResults = results.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    const paginatedResults = results;
 
     const changePage = (newPage) => {  // Go to a results page
         if (newPage >= 1 && newPage <= totalPages) {
-            setCurrentPage(newPage);
+            performSearch(newPage);
             const el = document.getElementById('discovery-results-grid');
             if (el) {
                 el.scrollIntoView({ behavior: 'smooth', block: 'start' });

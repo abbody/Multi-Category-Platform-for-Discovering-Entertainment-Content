@@ -3,14 +3,38 @@ require_once __DIR__ . '/../../config/db_connect.php';
 require_once __DIR__ . '/ContentGuard.php';
 
 class Content {
-    public static function getAll(array $filters = []): array {  // Catalog search: text, category, genres, limit
+    public static function getAll(array $filters = []): array {  // Catalog search: text, category, genres, limit, offset
         $pdo = DB::getConnection();
-        $sql = "SELECT c.*, cat.category_name, u.display_name AS creator_name 
-                FROM Content c
+        $params = [];
+        $sql = "SELECT c.*, cat.category_name, u.display_name AS creator_name " . self::filterSql($filters, $params)
+             . " ORDER BY c.rating DESC, c.created_at DESC";
+
+        if (!empty($filters['limit'])) {
+            $sql .= " LIMIT " . (int)$filters['limit'];
+            if (!empty($filters['offset'])) {
+                $sql .= " OFFSET " . (int)$filters['offset'];
+            }
+        }
+
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /** Number of catalog items matching the same filters as getAll (used for paging). */
+    public static function countAll(array $filters = []): int {
+        $params = [];
+        $stmt = DB::getConnection()->prepare("SELECT COUNT(*) " . self::filterSql($filters, $params));
+        $stmt->execute($params);
+        return (int)$stmt->fetchColumn();
+    }
+
+    /** FROM + WHERE shared by getAll and countAll; fills $params for the placeholders. */
+    private static function filterSql(array $filters, array &$params): string {
+        $sql = "FROM Content c
                 JOIN Category cat ON c.category_id = cat.category_id
                 LEFT JOIN User u ON c.created_by = u.user_id
                 WHERE 1=1";
-        $params = [];
 
         if (!empty($filters['category_id'])) {
             $sql .= " AND c.category_id = ?";
@@ -22,30 +46,19 @@ class Content {
             $params[] = $filters['category_name'];
         }
 
-        if (!empty($filters['genres']) && is_array($filters['genres'])) {
-            $genreClauses = [];
-            foreach ($filters['genres'] as $g) {
-                $trimmed = trim($g);
-                if ($trimmed !== '' && strtolower($trimmed) !== 'all') {
-                    $genreClauses[] = "LOWER(c.genre) LIKE LOWER(?)";
-                    $params[] = '%' . $trimmed . '%';
-                }
+        $genres = (!empty($filters['genres']) && is_array($filters['genres']))
+            ? $filters['genres']
+            : explode(',', (string)($filters['genre'] ?? ''));
+        $genreClauses = [];
+        foreach ($genres as $g) {
+            $g = trim((string)$g);
+            if ($g !== '' && strtolower($g) !== 'all') {
+                $genreClauses[] = "LOWER(c.genre) LIKE LOWER(?)";
+                $params[] = '%' . $g . '%';
             }
-            if (!empty($genreClauses)) {
-                $sql .= " AND (" . implode(" OR ", $genreClauses) . ")";
-            }
-        } elseif (!empty($filters['genre'])) {
-            $genreList = array_filter(array_map('trim', explode(',', $filters['genre'])));
-            $genreClauses = [];
-            foreach ($genreList as $g) {
-                if ($g !== '' && strtolower($g) !== 'all') {
-                    $genreClauses[] = "LOWER(c.genre) LIKE LOWER(?)";
-                    $params[] = '%' . $g . '%';
-                }
-            }
-            if (!empty($genreClauses)) {
-                $sql .= " AND (" . implode(" OR ", $genreClauses) . ")";
-            }
+        }
+        if ($genreClauses) {
+            $sql .= " AND (" . implode(" OR ", $genreClauses) . ")";
         }
 
         if (!empty($filters['query'])) {
@@ -56,16 +69,7 @@ class Content {
         if (!empty($filters['featured'])) {
             $sql .= " AND c.is_featured = 1";
         }
-
-        $sql .= " ORDER BY c.rating DESC, c.created_at DESC";
-
-        if (!empty($filters['limit'])) {
-            $sql .= " LIMIT " . (int)$filters['limit'];
-        }
-
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
-        return $stmt->fetchAll();
+        return $sql;
     }
 
     /**
@@ -171,6 +175,38 @@ class Content {
         ");
         $stmt->execute([$franchiseKey, $contentId]);
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Admin removal: delete the item and block its title so the catalog sync
+     * never imports it again. Library entries and reports are removed by the
+     * database (ON DELETE CASCADE). Returns false if the item doesn't exist.
+     */
+    public static function removeFromCatalog(int $id, int $adminId, string $reason): bool {
+        $pdo = DB::getConnection();
+        $item = $pdo->prepare('SELECT title, category_id FROM Content WHERE content_id = ?');
+        $item->execute([$id]);
+        $row = $item->fetch();
+        if (!$row) {
+            return false;
+        }
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('INSERT IGNORE INTO Blocked_Title (category_id, title, reason, blocked_by) VALUES (?, ?, ?, ?)')
+                ->execute([$row['category_id'], $row['title'], $reason !== '' ? $reason : null, $adminId]);
+            self::delete($id);
+            $pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    public static function exists(int $id): bool {  // Is this item in the catalog?
+        $stmt = DB::getConnection()->prepare('SELECT 1 FROM Content WHERE content_id = ?');
+        $stmt->execute([$id]);
+        return (bool)$stmt->fetchColumn();
     }
 
     public static function delete(int $id): bool {  // Delete one item
