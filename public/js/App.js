@@ -87,21 +87,21 @@ function App() {
                 <div className="fixed bottom-6 right-6 z-50 animate-bounce">
                     <div className={`toast-notification px-5 py-3.5 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center gap-3 text-sm font-semibold transition-all ${
                         toast.type === 'error'
-                            ? 'toast-error bg-white/95 border-red-400 text-[#111111]'
+                            ? 'toast-error border-error text-on-surface'
                             : toast.type === 'info'
-                            ? 'toast-info bg-white/95 border-[#00E676] text-[#111111]'
-                            : 'toast-success bg-white/95 border-[#00E676] text-[#111111]'
+                            ? 'toast-info border-primary text-on-surface'
+                            : 'toast-success border-primary text-on-surface'
                     }`}>
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                             toast.type === 'error' 
-                                ? 'bg-red-50 text-red-500' 
-                                : 'bg-[#E8F5E9] text-[#00C853]'
+                                ? 'bg-error-container text-error' 
+                                : 'bg-primary/15 text-primary'
                         }`}>
                             <span className="material-symbols-outlined text-lg">
                                 {toast.type === 'error' ? 'error' : toast.type === 'info' ? 'info' : 'check_circle'}
                             </span>
                         </div>
-                        <span className="text-[#111111]">{toast.message}</span>
+                        <span className="text-on-surface">{toast.message}</span>
                     </div>
                 </div>
             )}

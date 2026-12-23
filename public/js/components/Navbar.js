@@ -74,7 +74,7 @@ function Navbar({ currentPath, onNavigate }) {
                             onClick={() => setProfileMenuOpen(!profileMenuOpen)}
                             className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-bright border border-outline-variant/30 text-on-surface text-sm transition-all"
                         >
-                            <div className="w-7 h-7 rounded-full bg-primary-container flex items-center justify-center text-primary font-bold text-xs uppercase border border-primary/30">
+                            <div className="w-7 h-7 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold text-xs uppercase border border-primary/30">
                                 {user.avatar_url ? (
                                     <img src={user.avatar_url} alt={user.display_name} className="w-full h-full rounded-full object-cover" />
                                 ) : (

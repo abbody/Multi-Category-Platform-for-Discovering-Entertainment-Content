@@ -1,5 +1,8 @@
 /* ==============================================================================
-   MCD - Vibrant Mint & Clean Icy Light Premium Design System
+   MCD - Dark Cinema Design System
+   Near-black surfaces so covers and posters stand out, light text, MCD green accents.
+   Palette: page #0F1115 · card #181B21 · raised #20242C · line #2A2F3A
+            text #F3F4F6 · muted text #A3A9B5 · green #00E676 (fills) / #4ADE80 (text)
    ============================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
@@ -11,11 +14,15 @@
     padding: 0;
 }
 
-/* 1. Global Background: Pale icy cyan linear gradient fading to solid white */
+:root {
+    color-scheme: dark;   /* dark native scrollbars, date pickers and form controls */
+}
+
+/* 1. Global Background: faint green glow at the top fading into near-black */
 body {
-    background: linear-gradient(180deg, #E0F7FA 0%, #EDFBFD 180px, #FFFFFF 460px) no-repeat, #FFFFFF !important;
-    background-color: #FFFFFF !important;
-    color: #111111;
+    background: linear-gradient(180deg, #10241A 0%, #0F1712 180px, #0F1115 460px) no-repeat, #0F1115 !important;
+    background-color: #0F1115 !important;
+    color: #F3F4F6;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.5;
     min-height: 100vh;
@@ -24,35 +31,35 @@ body {
 }
 
 /* Transparent wrapper utility so body gradient shows seamlessly */
-.bg-background { 
-    background-color: transparent !important; 
+.bg-background {
+    background-color: transparent !important;
 }
-.bg-surface { 
-    background-color: #FFFFFF !important; 
+.bg-surface {
+    background-color: #0F1115 !important;
 }
 
-/* 2. Media Cards: Solid white background with subtle light gray drop shadow */
+/* 2. Media Cards: dark card with a hairline border */
 .bg-surface-container,
 div[class*="group relative bg-surface-container"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #EAEAEA !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+    background-color: #181B21 !important;
+    border: 1px solid #2A2F3A !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
     transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease !important;
 }
 
 div[class*="group relative bg-surface-container"]:hover {
     transform: translateY(-4px) !important;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px #00E676 !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px #00E676 !important;
     border-color: #00E676 !important;
 }
 
-/* 3. Accent Colors: Details buttons, NOVEL tags, bookmark buttons, decorative bars */
+/* 3. Accent Colors: Details buttons, category tags, bookmark buttons, decorative bars */
 /* Details Buttons */
 button.bg-surface-bright,
 button.text-primary.bg-surface-bright,
 div[class*="group relative bg-surface-container"] .pt-4 button:first-child {
     background-color: #00E676 !important;
-    color: #111111 !important;
+    color: #0B2E1A !important;
     border: 1px solid #00E676 !important;
     font-weight: 700 !important;
     transition: all 0.25s ease !important;
@@ -61,15 +68,15 @@ div[class*="group relative bg-surface-container"] .pt-4 button:first-child {
 button.bg-surface-bright:hover,
 div[class*="group relative bg-surface-container"] .pt-4 button:first-child:hover {
     background-color: #2CE59B !important;
-    color: #111111 !important;
-    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.4) !important;
+    color: #0B2E1A !important;
+    box-shadow: 0 4px 14px rgba(0, 230, 118, 0.35) !important;
 }
 
 /* Category Tags (e.g., NOVEL, ANIME, VIDEO GAME) */
 .bg-secondary-container,
 span[class*="bg-secondary-container"] {
     background-color: #00E676 !important;
-    color: #111111 !important;
+    color: #0B2E1A !important;
     border: none !important;
     font-weight: 700 !important;
 }
@@ -77,15 +84,15 @@ span[class*="bg-secondary-container"] {
 /* Bookmark Icon Buttons */
 div[class*="group relative bg-surface-container"] .pt-4 button:last-child {
     background-color: #00E676 !important;
-    color: #111111 !important;
+    color: #0B2E1A !important;
     border: 1px solid #00E676 !important;
     transition: all 0.25s ease !important;
 }
 
 div[class*="group relative bg-surface-container"] .pt-4 button:last-child:hover {
     background-color: #2CE59B !important;
-    color: #111111 !important;
-    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.4) !important;
+    color: #0B2E1A !important;
+    box-shadow: 0 4px 14px rgba(0, 230, 118, 0.35) !important;
 }
 
 /* Vertical Decorative Header Bar */
@@ -96,58 +103,62 @@ div[class*="h-6 w-1 bg-primary"] {
     background-color: #00E676 !important;
 }
 
-/* 4. Typography: Primary headings #111111, Secondary text & View All #4A4A4A */
+/* 4. Typography: headings near-white, secondary text and "View All" soft gray */
 h1, h2, h3, h4, h5, h6,
 .text-on-surface,
 .text-on-background,
 div[class*="group relative bg-surface-container"] h3 {
     font-family: 'Manrope', sans-serif;
     letter-spacing: -0.02em;
-    color: #111111 !important;
+    color: #F3F4F6 !important;
 }
 
 .text-on-surface-variant,
 div[class*="group relative bg-surface-container"] p,
 header nav button.text-on-surface-variant {
-    color: #4A4A4A !important;
+    color: #A3A9B5 !important;
 }
 
 /* Secondary Action: "View All" */
 button.text-primary.text-sm.font-semibold,
 a.text-primary.text-sm.font-semibold {
-    color: #4A4A4A !important;
+    color: #4ADE80 !important;
 }
 
 button.text-primary.text-sm.font-semibold:hover,
 a.text-primary.text-sm.font-semibold:hover {
-    color: #111111 !important;
+    color: #86EFAC !important;
 }
 
-/* 5. Component Borders: Faint gray (#EAEAEA) or vibrant mint green */
+/* 5. Component Borders: dark hairline or MCD green */
 .border-outline-variant,
 .border-outline-variant\/15,
 .border-outline-variant\/20,
 .border-outline-variant\/30,
 .border-outline-variant\/40 {
-    border-color: #EAEAEA !important;
+    border-color: #2A2F3A !important;
 }
 
 .border-outline {
     border-color: #00E676 !important;
 }
 
-/* Glassmorphism & Header for Light Mode */
+/* Header: translucent near-black bar */
 header {
-    background-color: rgba(255, 255, 255, 0.88) !important;
-    border-bottom: 1px solid #EAEAEA !important;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+    background-color: rgba(15, 17, 21, 0.88) !important;
+    border-bottom: 1px solid #23272F !important;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* Input Fields & Forms */
 input, select, textarea {
-    background-color: #FFFFFF !important;
-    border: 1px solid #EAEAEA !important;
-    color: #111111 !important;
+    background-color: #20242C !important;
+    border: 1px solid #2F3440 !important;
+    color: #F3F4F6 !important;
+}
+
+input::placeholder, textarea::placeholder {
+    color: #6B7280 !important;
 }
 
 input:focus, select:focus, textarea:focus {
@@ -161,12 +172,12 @@ input:focus, select:focus, textarea:focus {
     height: 8px;
 }
 ::-webkit-scrollbar-track {
-    background: #F1F5F9;
+    background: #14171C;
 }
 ::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
+    background: #2F3440;
     border-radius: 4px;
-    border: 1px solid #EAEAEA;
+    border: 1px solid #14171C;
 }
 ::-webkit-scrollbar-thumb:hover {
     background: #00E676;
@@ -186,23 +197,23 @@ input:focus, select:focus, textarea:focus {
     animation: pulseShimmer 2.5s infinite ease-in-out;
 }
 
-/* Toast Notification Pop-up Styling (Light Mode) */
+/* Toast Notification Pop-up Styling */
 .toast-notification {
-    background-color: #FFFFFF !important;
-    color: #111111 !important;
+    background-color: #1C1F26 !important;
+    color: #F3F4F6 !important;
     border-radius: 1rem !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4) !important;
 }
 
 .toast-notification.toast-info,
 .toast-notification.toast-success {
-    background-color: #FFFFFF !important;
+    background-color: #1C1F26 !important;
     border: 1.5px solid #00E676 !important;
-    color: #111111 !important;
+    color: #F3F4F6 !important;
 }
 
 .toast-notification.toast-error {
-    background-color: #FFFFFF !important;
-    border: 1.5px solid #E53935 !important;
-    color: #111111 !important;
+    background-color: #1C1F26 !important;
+    border: 1.5px solid #F87171 !important;
+    color: #F3F4F6 !important;
 }
