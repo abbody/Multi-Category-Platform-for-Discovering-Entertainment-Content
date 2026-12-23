@@ -29,6 +29,7 @@ class ContentGuard {
     private const TITLE_TERMS = [
         'hentai', 'porn\w*', 'erotic\w*', 'eroge', 'nsfw', 'xxx', 'sex', 'sexy', 'sexual', 'sexually',
         'fuck\w*', 'milf', 'incest', 'orgy', 'bdsm', 'fetish', 'nude', 'nudes', 'onani\w*', 'masturbat\w*',
+        'futa', 'futanari', 'lewd\w*', 'gooning', 'goon to', 'hot girls?',
     ];
 
     /** Whole-word regex fragments / phrases checked against the summary. */
@@ -36,6 +37,9 @@ class ContentGuard {
         'hentai', 'porn\w*', 'erotic\w*', 'eroge', 'nsfw', 'sexually explicit', 'explicit sex\w*',
         'x-rated', 'r-?18', 'adults? only', 'adult films?', 'adult videos?', 'incest', 'orgy', 'bdsm', 'milf',
         'onani\w*', 'masturbat\w*', 'partial nudity', 'full nudity', 'sexual content', 'adult game', '18\+',
+        // Standard mature-content warnings (Steam/GOG store text that RAWG copies)
+        'not (?:be )?appropriate for all ages', 'not (?:be )?appropriate for viewing at work',
+        'games? for adults', 'futanari', 'hot images',
     ];
 
     /** Returns why the item is blocked, or null if it is allowed. */

@@ -436,6 +436,12 @@ GQL;
                     $title = cleanAutoText($g['name'] ?? '');
                     if ($title === '') continue;
 
+                    $summary = self::newRawgGameSummary($g, $title);
+                    if ($summary === null) {
+                        $skipped++;
+                        continue;
+                    }
+
                     $genres = !empty($g['genres']) ? implode(', ', array_column($g['genres'], 'name')) : 'Video Game';
                     $rating = self::rate($g['rating'] ?? 0, $g['ratings_count'] ?? 0, 10, 2);
                     $released = $g['released'] ?? null;
@@ -444,7 +450,7 @@ GQL;
                         'title'            => $title,
                         'category_id'      => self::CAT_VIDEO_GAME,
                         'genre'            => $genres,
-                        'summary'          => '',
+                        'summary'          => $summary,
                         'rating'           => $rating,
                         'release_date'     => $released,
                         'seasons_volumes'  => null,
@@ -929,12 +935,14 @@ GQL;
         foreach ($items as $g) {
             $title = cleanAutoText($g['name'] ?? '');
             if ($title === '') continue;
+            $summary = self::newRawgGameSummary($g, $title);
+            if ($summary === null) continue;
             $genres = !empty($g['genres']) ? implode(', ', array_column($g['genres'], 'name')) : 'Video Game';
             if (self::insertIfMissing([
                 'title'            => $title,
                 'category_id'      => self::CAT_VIDEO_GAME,
                 'genre'            => $genres,
-                'summary'          => '',
+                'summary'          => $summary,
                 'rating'           => self::rate($g['rating'] ?? 0, $g['ratings_count'] ?? 0, 10, 2),
                 'release_date'     => $g['released'] ?? null,
                 'seasons_volumes'  => null,
@@ -1033,6 +1041,29 @@ GQL;
         $y = (int)$p[1]; $mo = (int)($p[2] ?? 1) ?: 1; $d = (int)($p[3] ?? 1) ?: 1;
         if (!checkdate($mo, $d, $y) || $y < 1800 || $y > (int)date('Y') + 2) return null;
         return sprintf('%04d-%02d-%02d', $y, $mo, $d);
+    }
+
+    /**
+     * RAWG's game lists have no description, so adult games without an age rating
+     * or adult tags used to slip through. For a game that is new to the catalog,
+     * fetch its full description so ContentGuard can check it.
+     * Returns the description ('' if RAWG has none), or null to skip the game:
+     * already in the catalog, no release date, or the description request failed.
+     */
+    private static function newRawgGameSummary(array $g, string $title): ?string {
+        if (self::sourceDate($g['released'] ?? null) === null || empty($g['id'])) {
+            return null;
+        }
+        $check = DB::getConnection()->prepare('SELECT 1 FROM Content WHERE category_id = ? AND LOWER(title) = LOWER(?) LIMIT 1');
+        $check->execute([self::CAT_VIDEO_GAME, $title]);
+        if ($check->fetchColumn()) {
+            return null;
+        }
+        $detail = self::fetchUrlJson('https://api.rawg.io/api/games/' . (int)$g['id'] . '?key=' . urlencode(getApiKey('RAWG')));
+        if (!isset($detail['id'])) {
+            return null; // request failed: skip rather than add the game unchecked
+        }
+        return cleanAutoText($detail['description_raw'] ?? ($detail['description'] ?? ''));
     }
 
     private static function insertIfMissing(array $data): bool {  // Insert item unless adult, undated or duplicate
