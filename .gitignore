@@ -6,3 +6,6 @@ backups/*.zip
 
 # Secrets (third-party API keys)
 backend/config/api_keys.php
+
+# Local database exports (contain user emails and password hashes)
+/*.sql

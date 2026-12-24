@@ -28,19 +28,27 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
 // ---------------------------------------------------------------------------
 // Facebook OAuth Credentials & Configuration
 // ---------------------------------------------------------------------------
-$appId = '954281597409503';
-$appSecret = 'dd875e74a4389207abd31501cd580438';
+$appId = 'put your app id here'; // Replace with your Facebook App ID
+$appSecret = 'put your appsecret here'; // Replace with your Facebook AppSecret
 $redirectUri = 'http://localhost/FYP/backend/api/facebook_callback.php';
 
-// Allow overriding app secret from environment or api_keys.php if defined
+// The real App ID and App Secret live in backend/config/api_keys.php (not in Git)
+// as 'FB_APP_ID' and 'FB', or in the FB_APP_ID / FB_APP_SECRET environment variables.
 if (file_exists(__DIR__ . '/../config/api_keys.php')) {
     require_once __DIR__ . '/../config/api_keys.php';
     if (function_exists('getApiKey')) {
+        $resolvedId = getApiKey('FB_APP_ID');
+        if (!empty($resolvedId)) {
+            $appId = $resolvedId;
+        }
         $resolvedSecret = getApiKey('FB') ?: getApiKey('FACEBOOK');
         if (!empty($resolvedSecret)) {
             $appSecret = $resolvedSecret;
         }
     }
+}
+if (getenv('FB_APP_ID')) {
+    $appId = getenv('FB_APP_ID');
 }
 if (getenv('FB_APP_SECRET')) {
     $appSecret = getenv('FB_APP_SECRET');
