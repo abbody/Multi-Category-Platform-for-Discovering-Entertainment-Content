@@ -155,7 +155,7 @@ database/               schema.sql and migrations
 - Video game data from [RAWG](https://rawg.io)
 - Anime and manga data from [AniList](https://anilist.co)
 - Book data from [Google Books](https://books.google.com)
-- Franchise linking with [Google Gemini](https://ai.google.dev)
+- Franchise linking with [Google Gemini](https://ai.google/)
 - Comments by [Disqus](https://disqus.com)
 
 All titles, images and descriptions belong to their respective owners.
