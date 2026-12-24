@@ -194,6 +194,12 @@ class Content {
         try {
             $pdo->prepare('INSERT IGNORE INTO Blocked_Title (category_id, title, reason, blocked_by) VALUES (?, ?, ?, ?)')
                 ->execute([$row['category_id'], $row['title'], $reason !== '' ? $reason : null, $adminId]);
+            // A user suggestion that created this item is no longer "approved": mark it rejected
+            // so it leaves the home page showcase and its submitter sees why
+            $note = 'Removed from the catalog by an administrator' . ($reason !== '' ? ': ' . $reason : '.');
+            $pdo->prepare("UPDATE Suggestion SET status = 'Rejected', rejection_reason = ?, reviewer_id = ?, reviewed_at = CURRENT_TIMESTAMP
+                           WHERE content_id = ? AND status = 'Approved'")
+                ->execute([mb_substr($note, 0, 500), $adminId, $id]);
             self::delete($id);
             $pdo->commit();
             return true;

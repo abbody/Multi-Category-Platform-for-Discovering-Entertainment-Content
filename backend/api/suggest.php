@@ -74,7 +74,7 @@ switch ($action) {
 
     case 'approved_showcase':  // Approved suggestions for the home page
         // For the home page user suggestions showcase
-        $list = Suggestion::getAll(['status' => 'Approved']);
+        $list = Suggestion::getAll(['status' => 'Approved', 'published' => true]);
         sendResponse('success', array_slice($list, 0, 6), 'Approved suggestions loaded.');
         break;
 

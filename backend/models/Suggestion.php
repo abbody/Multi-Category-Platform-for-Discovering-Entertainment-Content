@@ -29,6 +29,11 @@ class Suggestion {
             $params[] = $filters['category_id'];
         }
 
+        if (!empty($filters['published'])) {
+            // Only suggestions whose catalog item still exists
+            $sql .= " AND EXISTS (SELECT 1 FROM Content c WHERE c.content_id = s.content_id)";
+        }
+
         $sql .= " ORDER BY s.submitted_at DESC";
 
         $stmt = $pdo->prepare($sql);
