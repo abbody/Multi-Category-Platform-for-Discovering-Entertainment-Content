@@ -157,8 +157,10 @@ function inCategoryId($value): int {
 
 // CSRF validation helper for state-changing requests
 function validateCsrf(): void {
-    $headers = getallheaders();
-    $token = $headers['X-CSRF-Token'] ?? $headers['x-csrf-token'] ?? null;
+    // Header names are case-insensitive (browsers, proxies and FastCGI may send
+    // "X-Csrf-Token", "x-csrf-token", ...), so compare them in lower case.
+    $headers = array_change_key_case(function_exists('getallheaders') ? (getallheaders() ?: []) : [], CASE_LOWER);
+    $token = $headers['x-csrf-token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
     
     // Also check POST body or query
     if (!$token) {
