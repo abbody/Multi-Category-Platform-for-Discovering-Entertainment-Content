@@ -1,7 +1,7 @@
 # MCD – Multi-Category Discovery Platform
 
-MCD is a web platform for discovering media across **six categories** in one place:
-video games, movies, TV series, anime, manga and novels.
+MCD is a **multi-category platform for discovering entertainment content** across
+six categories in one place: video games, movies, TV series, anime, manga and novels.
 
 It imports real data from public APIs every day, shows what is trending this week,
 links related titles across categories (for example *The Walking Dead* TV series and its
