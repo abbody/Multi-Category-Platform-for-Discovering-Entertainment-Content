@@ -8,11 +8,8 @@ links related titles across categories (for example *The Walking Dead* TV series
 video games), and lets users save items, suggest new titles, report problems and discuss
 everything in the comments.
 
-> Final Year Project · *[university / course name]* · 2026
+> Final Year Project · 2026
 
-<!-- Screenshots: add 3–4 images here, e.g. Home, Discover, an item's page and the Admin page
-![Home page](docs/screenshots/home.png)
--->
 
 ---
 
@@ -163,4 +160,4 @@ All titles, images and descriptions belong to their respective owners.
 ---
 
 ## Author
-*[Your name]* – *[GitHub profile or contact you are happy to make public]*
+Abdullah
